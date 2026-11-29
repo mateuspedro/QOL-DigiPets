@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         QOL - Digipets
 // @namespace    https://digipets.net/
-// @version      1.3.18
-// @description  Navegação QOL para DigiPets: bosses, Digitamas, DigiFarm, Market Tracker, loja, costumes, party e contadores.
+// @version      1.3.21
+// @description  Navegação QOL para DigiPets: bosses, mochila, correio, DigiFarm, loja, costumes, party e contadores.
 // @author       Kizano
 // @match        https://digipets.net/*
 // @run-at       document-idle
@@ -14,6 +14,9 @@
 // @updateURL    https://raw.githubusercontent.com/mateuspedro/QOL-DigiPets/main/QOL%20-%20Digipets.user.js
 // @downloadURL  https://raw.githubusercontent.com/mateuspedro/QOL-DigiPets/main/QOL%20-%20Digipets.user.js
 // ==/UserScript==
+// AMBIENTES-ALVO: Desktop, iOS/Safari e Android/Firefox com gerenciador de userscripts.
+// GM_getValue/GM_setValue são opcionais para armazenamento; há fallback para localStorage.
+// iOS/Safari depende das permissões da extensão e da CSP do site; teste manual necessário.
 
 (() => {
     "use strict";
@@ -22,7 +25,7 @@
     if (document.getElementById(HOST_ID)) return;
 
     const STORE_KEY = "qolDigipets.state.v1";
-    const CURRENT_VERSION = "1.3.18";
+    const CURRENT_VERSION = "1.3.21";
     const UPDATE_CHECK_KEY = "qolDigipets.updateCheck.v1";
     const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
     const UPDATE_CHECK_TIMEOUT = 8000;
@@ -364,6 +367,7 @@
         ignoredBosses: [],
         bossAlerts: [],
         favoriteFashions: [],
+        favoriteItems: [],
         launcherPosition: null,
         shopType: "1",
         shopFilter: "maiorpreco",
@@ -412,6 +416,42 @@
     let featureSearch = "";
     let featureStatus = "";
     let featureBusy = false;
+    const BAG_CATEGORY_FILTERS = Object.freeze([
+        ["all", "Todos"],
+        ["0", "Batalha"],
+        ["1", "Equip"],
+        ["2", "HP/MP"],
+        ["3", "Consumível"],
+        ["4", "Shards"],
+        ["5", "Pieces"],
+        ["6", "Outros"]
+    ]);
+    const MAIL_STICKERS = Object.freeze([
+        "ok", "sleep", "no", "what", "cool", "bye", "good", "sad",
+        "fight", "shock", "lol", "bore", "awesome", "love", "surprise", "excuse"
+    ]);
+    let bagItems = [];
+    let bagSearch = "";
+    let bagCategory = "all";
+    let bagSort = "recent";
+    let bagStatus = "";
+    let bagLoading = false;
+    let bagDetails = null;
+    let bagDetailsLoading = false;
+    let bagDeleteConfirm = false;
+    const bagSelectedIds = new Set();
+    let mailEntries = [];
+    let mailSearch = "";
+    let mailStatus = "";
+    let mailLoading = false;
+    let mailView = "list";
+    let mailMessage = null;
+    let mailDraftRecipient = "";
+    let mailDraftMessage = "";
+    let mailReplyDraft = "";
+    let mailSubmitting = false;
+    let mailRequestId = 0;
+    let bagRequestId = 0;
     let shopProducts = [];
     const SHOP_FILTER_LABELS = Object.freeze({
         maiorpreco: "Maior pre\u00e7o",
@@ -430,7 +470,9 @@
     let fashionActiveRoleId = "";
     let fashionActiveSrc = "";
     let fashionActiveTitle = "";
+    let fashionToken = "";
     let partyData = [];
+    let partyToken = "";
     let partySelectedTab = 1;
     let partySelection = null;
     let partySearch = "";
@@ -497,6 +539,15 @@
     function normalizeIds(values) {
         return Array.isArray(values)
             ? [...new Set(values.map(String).filter((value) => /^\d+$/.test(value)))]
+            : [];
+    }
+
+    function normalizeFavoriteItemKeys(values) {
+        return Array.isArray(values)
+            ? [...new Set(values
+                .filter((key) => typeof key === "string")
+                .map((key) => key.trim())
+                .filter((key) => key.length <= 512 && /^\d+\|[^|]+\|[^|]*$/.test(key)))]
             : [];
     }
 
@@ -601,6 +652,7 @@
             ignoredBosses: normalizeIds(value.ignoredBosses),
             bossAlerts: normalizeIds(value.bossAlerts),
             favoriteFashions: normalizeIds(value.favoriteFashions),
+            favoriteItems: normalizeFavoriteItemKeys(value.favoriteItems),
             launcherPosition: value.launcherPosition
                 && Number.isFinite(Number(value.launcherPosition.left))
                 && Number.isFinite(Number(value.launcherPosition.top))
@@ -755,10 +807,12 @@
             .toolbar strong { flex: 1; }
             .toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
             .intro { margin: 0 0 12px; color: #607487; font-size: 12px; line-height: 1.45; }
-            .home-grid { display: grid; gap: 9px; }
-            .home-link { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px; border: 1px solid #d5e0e8; border-left: 3px solid #25c8d7; border-radius: 11px; background: linear-gradient(110deg,#142c48,#182a43); color: #effaff; text-align: left; box-shadow: 0 5px 15px #030a1955; }
-            .home-link span { display: grid; gap: 4px; }
-            .home-link small { color: #6b7f90; font-weight: 400; }
+            .home-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+            .home-link { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; min-height: 100px; padding: 11px; border: 1px solid #d5e0e8; border-left: 3px solid #25c8d7; border-radius: 11px; background: linear-gradient(110deg,#142c48,#182a43); color: #effaff; text-align: left; box-shadow: 0 5px 15px #030a1955; }
+            .home-link > span:first-child { display: grid; flex: 1; min-width: 0; gap: 5px; }
+            .home-link strong { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+            .home-link small { color: #6b7f90; font-size: 10px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+            .home-link > b { flex: 0 0 auto; align-self: center; }
             .config-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #dce5ec; }
             .config-copy { display: grid; gap: 4px; }
             .config-copy small { color: #667b8d; font-size: 11px; line-height: 1.4; }
@@ -877,6 +931,7 @@
             .feature-modal-head { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 12px 18px; border-bottom: 1px solid #ffe08355; background: linear-gradient(110deg,#26164a,#15416a 65%,#0d6b77); }
             .feature-modal-head strong { color: #ffe083; font-size: 16px; }
             .feature-modal-body { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px; }
+            .feature-modal-body.bag-details-open { overflow: hidden; }
             .shop-tabs { display: flex; gap: 8px; padding: 12px 16px 0; }
             .shop-tabs button { border-color: #43718f; background: #1a3049; color: #b9d8e8; }
             .shop-tabs button.selected { border-color: #55e3f2; background: #087e91; color: white; }
@@ -884,7 +939,7 @@
             .shop-tools input, .shop-tools select { min-width: 150px; flex: 1; padding: 10px; border: 1px solid #3b5b75; border-radius: 7px; background: #0b1728; color: #eaf5ff; font: 13px Arial,sans-serif; }
             .shop-status { min-height: 25px; padding: 0 16px 8px; color: #9bbbd0; }
             .shop-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; padding: 4px 16px 16px; }
-            .shop-card { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 11px; border: 1px solid #355a77; border-top: 2px solid #38d1d7; border-radius: 11px; background: linear-gradient(150deg,#172e49,#14213a); box-shadow: inset 0 0 18px #00bcd411,0 5px 14px #050d1e55; text-align: center; }
+            .shop-card { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 11px; border: 1px solid #355a77; border-top: 2px solid #38d1d7; border-radius: 11px; background: linear-gradient(150deg,#172e49,#14213a); box-shadow: inset 0 0 18px #00bcd411,0 5px 14px #050d1e55; text-align: center; }
             .shop-card:nth-child(4n + 2) { border-top-color: #f7bd4c; }
             .shop-card:nth-child(4n + 3) { border-top-color: #dc79e3; }
             .shop-card:nth-child(4n + 4) { border-top-color: #f17e6e; }
@@ -895,6 +950,36 @@
             .shop-rank { display: flex; align-items: center; gap: 5px; color: #b9d8e8; font-size: 11px; }
             .shop-rank img { width: auto; height: 18px; object-fit: contain; }
             .shop-ratings { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
+            .shop-details-toggle { width: 100%; min-height: 40px; }
+            .shop-details-layer { position: fixed; inset: 0; z-index: 2147483300; display: flex; align-items: center; justify-content: center; padding: 12px; color: #effaff; font: 13px Arial,sans-serif; }
+            .shop-details-layer[hidden] { display: none; }
+            .shop-details-backdrop { position: absolute; inset: 0; background: #02070ccc; }
+            .shop-details-panel { position: relative; width: min(460px,100%); max-height: min(88vh,100%); overflow-y: auto; overscroll-behavior: contain; padding: 14px; border: 1px solid #38d1d7aa; border-top: 3px solid #38d1d7; border-radius: 14px; background: linear-gradient(160deg,#172e49,#0e1b2e); box-shadow: 0 18px 50px #000c; animation: shop-details-in .16s ease-out; }
+            .shop-details-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+            .shop-details-title { display: block; color: #ffe083; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+            .shop-details-rank { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #ffffff14; color: #b9d8e8; font-size: 12px; }
+            .shop-details-close { flex: none; min-height: 44px; padding: 8px 14px; }
+            .shop-details-bp { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; border: 1px solid #f7bd4c55; border-radius: 10px; background: #00000033; color: #b9d8e8; }
+            .shop-details-bp strong { color: #ffe083; font-size: 18px; }
+            .shop-details-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(84px,1fr)); gap: 8px; margin-top: 10px; }
+            .shop-stat { display: grid; gap: 2px; padding: 8px 6px; border-top: 3px solid var(--stat-color); border-radius: 10px; background: #ffffff0d; text-align: center; }
+            .shop-stat span { color: #9fb8c9; font-size: 11px; }
+            .shop-stat strong { color: var(--stat-color); font-size: 14px; overflow-wrap: anywhere; }
+            .shop-details-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 12px 0 0; }
+            .shop-info { min-width: 0; padding: 7px 9px; border-radius: 9px; background: #ffffff0a; }
+            .shop-info.wide { grid-column: 1 / -1; }
+            .shop-info dt { color: #9fb8c9; font-size: 11px; }
+            .shop-info dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+            .shop-info dd small { display: block; margin-top: 3px; color: #c3d6e3; font-weight: 400; line-height: 1.35; }
+            .shop-details-layer[data-mode="hover"] { pointer-events: none; }
+            .shop-details-layer[data-mode="hover"] .shop-details-backdrop,
+            .shop-details-layer[data-mode="hover"] .shop-details-close { display: none; }
+            .shop-details-layer[data-mode="hover"] .shop-details-panel { position: fixed; width: 300px; max-height: calc(100vh - 16px); animation: none; }
+            @media (max-width: 480px) {
+                .shop-details-layer[data-mode="sheet"] { align-items: flex-end; padding: 0; }
+                .shop-details-layer[data-mode="sheet"] .shop-details-panel { width: 100%; max-height: 88vh; max-height: 88dvh; border-radius: 16px 16px 0 0; }
+            }
+            @keyframes shop-details-in { from { opacity: 0; transform: translateY(8px); } }
             .shop-pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid #26c6da44; }
             .shop-confirm { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 18px; background: #040b15cc; }
             .shop-confirm[hidden] { display: none; }
@@ -948,11 +1033,83 @@
             .party-tabs { display: flex; gap: 7px; }
             .party-tabs button { flex: 1; }
             .party-warning { margin: 10px 0; padding: 12px; border: 1px solid #e4a84e66; border-radius: 8px; background: #503b2155; color: #ffd477; }
+            .bag-toolbar, .mail-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+            .bag-toolbar input, .bag-toolbar select, .mail-toolbar input, .mail-compose input, .mail-compose textarea, .mail-reply textarea, .bag-use-controls input, .bag-use-controls select { min-width: 0; flex: 1 1 180px; padding: 10px 12px; border: 1px solid #3b5b75; border-radius: 9px; background: #0b1728; color: #effaff; font: 14px Arial,sans-serif; }
+            .bag-status, .mail-status { min-height: 24px; margin: 7px 0 11px; color: #a9c8d8; font-size: 12px; line-height: 1.5; }
+            .bag-categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+            .bag-category { min-height: 36px; padding: 7px 10px; border-color: #3b5b75; background: #172a43; color: #b9d8e8; box-shadow: none; }
+            .bag-category[aria-pressed="true"] { border-color: #ffe083; background: linear-gradient(135deg,#604817,#47333d); color: #ffe083; }
+            .bag-items { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: stretch; gap: 10px; }
+            .mail-list { display: grid; gap: 9px; }
+            .bag-item { position: relative; display: flex; min-width: 0; min-height: 184px; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; border: 1px solid #355a77; border-left: 3px solid #25c8d7; border-radius: 11px; background: linear-gradient(145deg,#172e49,#101d32); box-shadow: 0 5px 14px #020a1c55; }
+            .bag-item:nth-child(3n + 2) { border-left-color: #f2b84b; }
+            .bag-item:nth-child(3n) { border-left-color: #bc79ec; }
+            .bag-item-select { position: absolute; top: 8px; left: 8px; z-index: 1; display: grid; place-items: center; width: 40px; min-height: 40px; cursor: pointer; }
+            .bag-item-select input { width: 18px; height: 18px; accent-color: #ef6d81; }
+            .bag-item > img, .bag-item-image { display: grid; place-items: center; align-self: center; width: 56px; height: 56px; margin: 2px 0; object-fit: contain; }
+            .bag-item-copy { display: grid; align-content: start; gap: 5px; min-width: 0; }
+            .bag-item-copy strong { display: -webkit-box; min-height: 2.6em; overflow: hidden; color: #effaff; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+            .bag-item-copy small { color: #9bbbd0; font-size: 11px; }
+            .bag-item-actions { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 6px; margin-top: auto; }
+            .bag-item-actions button { min-width: 0; min-height: 40px; padding: 6px; font-size: 11px; }
+            .bag-detail-overlay { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: #040b15cc; }
+            .bag-detail { display: grid; gap: 10px; box-sizing: border-box; width: min(520px,100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px; border: 1px solid #55e3f2; border-radius: 11px; background: linear-gradient(135deg,#10243a,#142b45); color: #d7eaf6; box-shadow: 0 18px 50px #000b; }
+            .bag-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+            .bag-detail-head button { min-width: 44px; min-height: 44px; }
+            .bag-detail-title { display: grid; min-width: 0; gap: 3px; }
+            .bag-detail-title small { color: #71dce8; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+            .bag-detail-title strong { color: #effaff; font-size: 15px; overflow-wrap: anywhere; }
+            .bag-detail-summary { display: grid; grid-template-columns: 76px minmax(0,1fr); align-items: center; gap: 12px; padding: 10px; border: 1px solid #355a77; border-radius: 9px; background: #0b1728; }
+            .bag-detail-image { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 8px; background: radial-gradient(ellipse at center,#28425a,#0c1929 76%); }
+            .bag-detail-image img { max-width: 64px; max-height: 64px; object-fit: contain; }
+            .bag-detail-copy { display: grid; min-width: 0; gap: 6px; }
+            .bag-detail-quantity { color: #71f0bd; font-size: 12px; font-weight: 700; }
+            .bag-detail-description { max-height: 96px; overflow: auto; margin: 0; color: #d7eaf6; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+            .bag-use-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+            .bag-use-controls label, .mail-compose label { display: grid; flex: 1 1 160px; gap: 6px; color: #b9d8e8; font-size: 12px; font-weight: 700; }
+            .bag-equip-slots { display: flex; flex-wrap: wrap; gap: 8px; }
+            .bag-equip-slot { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 5px; min-width: 90px; min-height: 44px; padding: 6px; border: 1px solid #3b5b75; border-radius: 9px; background: #0b1728; cursor: pointer; }
+            .bag-equip-slot img { grid-column: 1 / -1; justify-self: center; max-width: 56px; height: 56px; object-fit: contain; }
+            .bag-equip-slot:focus-within { outline: 2px solid #71dce8; outline-offset: 2px; }
+            .bag-target-heading { color: #b9d8e8; font-size: 12px; font-weight: 700; }
+            .bag-target-copy { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+            .bag-target-copy small { color: #9bbbd0; font-size: 11px; }
+            .bag-target-placeholder { grid-column: 1 / -1; display: grid; place-items: center; height: 56px; color: #9bbbd0; font-size: 24px; }
+            .bag-confirm { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 16px; background: #040b15cc; }
+            .bag-confirm-card { width: min(390px,100%); padding: 18px; border: 1px solid #ff91a3; border-radius: 12px; background: #142941; box-shadow: 0 10px 40px #000b; }
+            .bag-confirm-card p { color: #c4d9ee; line-height: 1.5; }
+            .bag-confirm-card > div { display: flex; justify-content: flex-end; gap: 8px; }
+            .mail-compose { display: grid; gap: 12px; max-width: 780px; margin: 0 auto; padding: 14px; border: 1px solid #355a77; border-radius: 12px; background: linear-gradient(145deg,#142b45,#182540); }
+            .mail-compose textarea { min-height: 180px; resize: vertical; line-height: 1.5; }
+            .mail-compose button { justify-self: end; min-width: 160px; }
+            .mail-entry { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 13px; border: 1px solid #355a77; border-left: 3px solid #32d1d2; border-radius: 11px; background: linear-gradient(125deg,#142b45,#182540); color: #dcecf6; }
+            .mail-entry-main { display: grid; min-width: 0; gap: 6px; }
+            .mail-entry-meta, .mail-message-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+            .mail-entry-meta strong, .mail-message-meta strong { color: #ffe083; font-size: 13px; overflow-wrap: anywhere; }
+            .mail-entry-meta time, .mail-message-meta time { color: #9bbbd0; font-size: 11px; }
+            .mail-entry-preview { display: -webkit-box; margin: 0; overflow: hidden; color: #dcecf6; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+            .mail-entry > button { min-width: 112px; white-space: nowrap; }
+            .mail-reading { display: grid; gap: 12px; padding: 14px; border: 1px solid #355a77; border-radius: 12px; background: linear-gradient(145deg,#142b45,#182540); }
+            .mail-reading-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; padding-bottom: 10px; border-bottom: 1px solid #3b5b75; }
+            .mail-reading-head strong { color: #ffe083; font-size: 16px; }
+            .mail-reading-head small { color: #9bbbd0; font-size: 11px; }
+            .mail-thread { display: grid; gap: 9px; }
+            .mail-message { padding: 12px; border: 1px solid #355a77; border-left: 3px solid #32d1d2; border-radius: 10px; background: #0e1e32; }
+            .mail-message:nth-child(even) { border-left-color: #bc79ec; background: #17243b; }
+            .mail-message-meta { justify-content: flex-start; margin-bottom: 7px; }
+            .mail-message-body { color: #eaf5ff; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+            .mail-reply { display: grid; gap: 9px; padding: 12px; border: 1px solid #3b5b75; border-radius: 10px; background: #0d1d31; }
+            .mail-reply > label { color: #ffe083; font-size: 12px; font-weight: 700; }
+            .mail-reply textarea { display: block; width: 100%; min-height: 96px; margin-top: 6px; resize: vertical; line-height: 1.5; }
+            .mail-stickers { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 5px; -webkit-overflow-scrolling: touch; }
+            .mail-sticker { display: grid; flex: 0 0 44px; place-items: center; width: 44px; min-height: 44px; padding: 4px; border-color: #3b5b75; background: #172a43; }
+            .mail-sticker img { width: 32px; height: 32px; object-fit: contain; }
+            .mail-reply button[type="submit"] { justify-self: end; min-width: 150px; }
             .modal-empty { grid-column: 1 / -1; padding: 36px 16px; border: 1px dashed #45647b; border-radius: 10px; color: #b2c9d7; text-align: center; }
             #toast { position: fixed; right: 18px; bottom: 72px; z-index: 2147483300; display: none; max-width: min(360px,calc(100vw - 36px)); padding: 11px 14px; border: 1px solid #37bfd0; border-radius: 10px; background: #132d45; color: white; font: 12px Arial,sans-serif; box-shadow: 0 8px 24px #00172966; }
             #toast.open { display: block; }
-            @media (max-width: 900px) { .shop-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-            @media (max-width: 760px) { .shop-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+            @media (max-width: 900px) { .shop-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } .bag-items { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+            @media (max-width: 760px) { .shop-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .bag-items { grid-template-columns: repeat(3,minmax(0,1fr)); } }
             @media (max-width: 600px) {
                 #panel, #panel.expanded { width: calc(var(--qol-viewport-width,100vw) - 16px); height: calc(var(--qol-viewport-height,100vh) - 16px); max-height: calc(var(--qol-viewport-height,100vh) - 16px); border-radius: 14px; }
                 button { min-height: 44px; }
@@ -970,6 +1127,21 @@
                 .fashion-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
                 .fashion-card-art { height: 88px; }
                 .party-option-list { grid-template-columns: 1fr; }
+                .bag-items { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+                .bag-item { min-height: 176px; padding: 8px; }
+                .bag-item > img, .bag-item-image { width: 48px; height: 48px; }
+                .bag-item-actions button { min-height: 44px; }
+                .bag-toolbar > button, .mail-toolbar > button { flex: 1 1 120px; min-height: 44px; }
+                .bag-toolbar input, .bag-toolbar select, .mail-toolbar input, .mail-compose input, .mail-compose textarea, .mail-reply textarea, .bag-use-controls input, .bag-use-controls select { flex-basis: 100%; min-height: 44px; font-size: 16px; }
+                .bag-category { min-height: 44px; }
+                .bag-use-controls > button { width: 100%; min-height: 44px; }
+                .mail-entry { grid-template-columns: 1fr; }
+                .mail-entry > button { width: 100%; }
+                .mail-compose { padding: 10px; }
+                .mail-compose button { width: 100%; }
+                .mail-reply button[type="submit"] { width: 100%; min-height: 44px; }
+                .bag-confirm-card > div { flex-wrap: wrap; }
+                .bag-confirm-card button { flex: 1; min-height: 44px; }
                 .party-slots { grid-template-columns: 1fr; }
                 .party-slot-card { min-height: 0; display: grid; grid-template-columns: 70px minmax(0,1fr); justify-items: start; text-align: left; }
                 .party-slot-art { grid-row: span 2; width: 64px; height: 64px; }
@@ -992,7 +1164,7 @@
                 .header strong { min-width: 0; font-size: 12px; }
                 .update-notice { width: auto; min-width: 0; max-width: 145px; min-height: 44px; flex: 0 1 auto; gap: 3px; padding: 6px 8px; font-size: 10px; }
                 .update-badge { position: static; flex: 0 0 auto; margin-left: 2px; padding: 2px 4px; font-size: 8px; }
-                .home-link { min-height: 58px; padding: 12px; }
+                .home-link { min-height: 100px; padding: 10px; }
                 .config-row { align-items: flex-start; }
                 .switch { min-height: 44px; }
                 .farm-form select { font-size: 16px; }
@@ -1007,6 +1179,10 @@
             }
             @media (max-width: 360px) {
                 .shop-grid, .fashion-grid { grid-template-columns: 1fr; }
+                .home-grid { gap: 7px; }
+                .home-link { min-height: 108px; padding: 9px; }
+                .home-link strong { font-size: 11px; }
+                .home-link small { font-size: 9px; }
                 .toolbar-actions { width: 100%; justify-content: stretch; }
                 .toolbar-actions button { flex: 1; }
                 .config-row { flex-direction: column; }
@@ -1030,6 +1206,10 @@
                 <main class="feature-modal-body" id="feature-modal-content"></main>
             </section>
         </div>
+        <div id="shop-details-layer" class="shop-details-layer" data-mode="sheet" hidden>
+            <div class="shop-details-backdrop" data-action="shop-details-close"></div>
+            <section id="shop-details-panel" class="shop-details-panel" role="dialog" aria-label="Detalhes do Digimon"></section>
+        </div>
         <input id="sync-file" class="sync-upload-input" type="file" accept=".json,application/json">
         <div id="toast" role="status" aria-live="polite"></div>
     `;
@@ -1040,6 +1220,11 @@
     const featureModal = shadow.querySelector("#feature-modal");
     const modalContent = shadow.querySelector("#feature-modal-content");
     const modalTitle = shadow.querySelector("#feature-modal-title");
+    const shopDetailsLayer = shadow.querySelector("#shop-details-layer");
+    const shopDetailsPanel = shadow.querySelector("#shop-details-panel");
+    const hoverDetailsQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let shopDetailsId = "";
+    let shopDetailsTrigger = null;
     const toast = shadow.querySelector("#toast");
     const updateNotice = shadow.querySelector("#update-notice");
 
@@ -1256,14 +1441,18 @@
     ];
 
     function toggleSavedArray(key, value) {
-        const supported = ["favoriteBosses", "ignoredBosses", "bossAlerts", "favoriteFashions"];
-        if (!supported.includes(key) || !/^\d+$/.test(String(value))) return;
+        const supported = ["favoriteBosses", "ignoredBosses", "bossAlerts", "favoriteFashions", "favoriteItems"];
+        const validValue = key === "favoriteItems"
+            ? normalizeFavoriteItemKeys([value]).length === 1
+            : /^\d+$/.test(String(value));
+        if (!supported.includes(key) || !validValue) return false;
         const normalized = String(value);
         state[key] = state[key].includes(normalized)
             ? state[key].filter((entry) => entry !== normalized)
             : [...state[key], normalized];
-        saveState();
+        const saved = saveState();
         render();
+        return saved;
     }
 
     function stageReadiness(stageId) {
@@ -1690,8 +1879,54 @@
 
     let showIgnoredBosses = false;
 
-    function parseFashion(html) {
-        const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
+    function parseFashion(response) {
+        if (response && typeof response === "object" && !Array.isArray(response)) {
+            if (Number(response.status) !== 1) {
+                throw new Error(response.mensagem || "O jogo recusou carregar os costumes.");
+            }
+            if (!Array.isArray(response.costumes)) {
+                throw new Error("O jogo não retornou a coleção de costumes.");
+            }
+            const outfits = response.costumes.map((costume, order) => {
+                const id = String(costume?.id ?? "");
+                if (!/^\d+$/.test(id)) return null;
+                let src = "";
+                try {
+                    const url = new URL(String(costume.imagem || "").trim(), location.origin);
+                    if (url.origin === location.origin && /^https?:$/.test(url.protocol)) src = url.href;
+                } catch (error) {
+                    console.warn("[QOL - Digipets] URL de costume inválida.", error);
+                }
+                return {
+                    id,
+                    name: String(costume.nome || "").trim() || `Costume #${id}`,
+                    description: String(costume.sobre || "").trim(),
+                    src,
+                    active: costume.ativo === true,
+                    order
+                };
+            }).filter(Boolean);
+            const active = response.ativo && typeof response.ativo === "object"
+                ? response.ativo
+                : outfits.find((item) => item.active);
+            let activeSrc = "";
+            try {
+                const url = new URL(String(active?.imagem || "").trim(), location.origin);
+                if (url.origin === location.origin && /^https?:$/.test(url.protocol)) activeSrc = url.href;
+            } catch (error) {
+                console.warn("[QOL - Digipets] URL do costume ativo inválida.", error);
+            }
+            const activeId = String(active?.id ?? "");
+            return {
+                outfits,
+                activeSrc,
+                activeTitle: String(active?.nome || "").trim(),
+                activeRoleId: /^\d+$/.test(activeId) ? activeId : "",
+                token: typeof response.token === "string" ? response.token : ""
+            };
+        }
+
+        const parsed = new DOMParser().parseFromString(String(response || ""), "text/html");
         const active = parsed.querySelector("#UsuarioFashion2");
         const outfits = Array.from(parsed.querySelectorAll('#FashionGuardaRoupa img[data-roleid]'))
             .map((image, order) => {
@@ -1733,8 +1968,29 @@
             activeTitle: title,
             activeRoleId: titleMatches.length === 1
                 ? titleMatches[0].id
-                : sourceMatches.length === 1 ? sourceMatches[0].id : ""
+                : sourceMatches.length === 1 ? sourceMatches[0].id : "",
+            token: ""
         };
+    }
+
+    async function requestFashionChange(id) {
+        const body = new URLSearchParams({ id: String(id) });
+        if (fashionToken) body.set("token", fashionToken);
+        const response = await fetch("/ajax/dp-usuario-fashion-alterar.php", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            body
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        if (!result || Number(result.status) !== 1) {
+            throw new Error(result?.mensagem || "o jogo recusou a troca");
+        }
+        return result;
     }
 
     async function loadFashion() {
@@ -1748,14 +2004,12 @@
             });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const result = await response.json();
-            if (typeof result.exibe !== "string" || !result.exibe.includes("FashionGuardaRoupa")) {
-                throw new Error("O jogo não retornou a cole\u00e7ão de costumes.");
-            }
-            const parsed = parseFashion(result.exibe);
+            const parsed = parseFashion(result);
             fashionOutfits = parsed.outfits;
             fashionActiveSrc = parsed.activeSrc;
             fashionActiveTitle = parsed.activeTitle;
             fashionActiveRoleId = parsed.activeRoleId;
+            fashionToken = parsed.token;
             featureStatus = `${fashionOutfits.length} costume(s) carregado(s).`;
         } catch (error) {
             console.error("[QOL - Digipets] Falha ao carregar costumes.", error);
@@ -1772,26 +2026,18 @@
         featureStatus = "Trocando costume...";
         render();
         try {
-            const response = await fetch("/ajax/dp-usuario-fashion-alterar.php", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    "X-Requested-With": "XMLHttpRequest",
-                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
-                },
-                body: new URLSearchParams({ id: String(id) })
-            });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const result = await response.json();
-            if (Number(result.status) !== 1) throw new Error(result.mensagem || "o jogo recusou a troca");
+            const result = await requestFashionChange(id);
             const outfit = fashionOutfits.find((entry) => entry.id === String(id));
-            fashionActiveRoleId = String(id);
-            if (typeof result.novafashion === "string" && result.novafashion.trim()) {
-                const url = new URL(result.novafashion, location.origin);
+            const active = result.ativo && typeof result.ativo === "object" ? result.ativo : null;
+            if (typeof result.token === "string" && result.token) fashionToken = result.token;
+            fashionActiveRoleId = String(active?.id ?? id);
+            const activeImage = active?.imagem || result.novafashion;
+            if (typeof activeImage === "string" && activeImage.trim()) {
+                const url = new URL(activeImage, location.origin);
                 if (url.origin === location.origin) fashionActiveSrc = url.href;
             }
             if (!fashionActiveSrc) fashionActiveSrc = outfit?.src || "";
-            fashionActiveTitle = outfit?.name || "";
+            fashionActiveTitle = String(active?.nome || outfit?.name || "");
             featureStatus = `Costume alterado${outfit?.name ? `: ${outfit.name}` : ""}.`;
             showToast(featureStatus);
         } catch (error) {
@@ -1832,59 +2078,165 @@
         `;
     }
 
+    function extractPartyToken(html) {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        const tokenPattern = /\bparty_token\s*=\s*(["'])([^"'\r\n]+)\1/;
+        for (const script of Array.from(parsed.scripts)) {
+            const token = script.textContent.match(tokenPattern)?.[2];
+            if (token) return token;
+        }
+        throw new Error("O jogo não forneceu o token necessário para gerenciar parties.");
+    }
+
+    async function requestPartyApi(fields, endpoint = "/ajax/dp-party-consultar.php") {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                Accept: "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: new URLSearchParams(fields)
+        });
+        if (!response.ok) throw new Error(`A API de parties respondeu com HTTP ${response.status}.`);
+        let result;
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error(`A API de parties retornou JSON inválido: ${error.message}`);
+        }
+        if (!result || typeof result !== "object" || Array.isArray(result)) {
+            throw new Error("A API de parties retornou um formato inesperado.");
+        }
+        return result;
+    }
+
+    function getPartyImageUrl(value) {
+        const raw = String(value || "").trim();
+        if (!raw) return "";
+        try {
+            const url = new URL(raw, location.origin);
+            return url.origin === location.origin ? url.href : "";
+        } catch (error) {
+            console.warn("[QOL - Digipets] URL de imagem inválida na resposta de party.", error);
+            return "";
+        }
+    }
+
+    function getPartyMemberName(imageUrl) {
+        try {
+            const fileName = decodeURIComponent(imageUrl.split("/").pop() || "");
+            return fileName.replace(/\.[^.]+$/, "").replace(/\d+$/, "").replace(/[_-]+/g, " ").trim()
+                || "Digimon";
+        } catch (error) {
+            console.warn("[QOL - Digipets] Nome de imagem inválido na resposta de party.", error);
+            return "Digimon";
+        }
+    }
+
+    function parsePartyFormation(result, number) {
+        if (result.sucesso !== true) {
+            if (number >= 4 && result.sucesso === false) {
+                return {
+                    number,
+                    letter: String.fromCharCode(64 + number),
+                    warning: String(result.mensagem || "Party bloqueada."),
+                    selected: false,
+                    selectable: false,
+                    power: "—",
+                    slots: []
+                };
+            }
+            throw new Error(String(result.mensagem || `A Party ${number} não pôde ser carregada.`));
+        }
+        if (!Array.isArray(result.slots) || result.slots.length !== 3) {
+            throw new Error(`A Party ${number} retornou slots inválidos.`);
+        }
+        const activeParty = Number(result.party_ativa);
+        if (!Number.isInteger(activeParty) || activeParty < 1 || activeParty > 5) {
+            throw new Error("A API de parties não informou a party ativa.");
+        }
+        const slots = result.slots.map((slot) => {
+            const slotNumber = Number(slot?.slot);
+            if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > 3) {
+                throw new Error(`A Party ${number} retornou uma posição inválida.`);
+            }
+            const aid = Number(slot.aid);
+            const hasMember = Number.isFinite(aid) && aid > 0;
+            const src = getPartyImageUrl(slot.imagem);
+            return {
+                number: slotNumber,
+                name: String(slot.nome || "").trim() || (src ? getPartyMemberName(src) : "Espaço vazio"),
+                src,
+                removable: slotNumber > 1 && hasMember
+            };
+        });
+        if (new Set(slots.map((slot) => slot.number)).size !== 3) {
+            throw new Error(`A Party ${number} retornou posições duplicadas.`);
+        }
+        return {
+            number,
+            letter: String.fromCharCode(64 + number),
+            warning: "",
+            selected: activeParty === number,
+            selectable: activeParty !== number,
+            power: String(result.poder || "—"),
+            slots
+        };
+    }
+
+    function parsePartyDigimonOptions(result) {
+        if (result.sucesso !== true || !Array.isArray(result.digimons)) {
+            throw new Error(String(result.mensagem || "O jogo não retornou os Digimons disponíveis."));
+        }
+        return result.digimons.map((digimon) => {
+            const id = String(digimon?.aid || "");
+            const name = String(digimon?.nome || "").trim();
+            if (!/^\d+$/.test(id) || !name) {
+                throw new Error("A lista de Digimons contém um registro inválido.");
+            }
+            const tierValue = String(digimon.tier || "").toUpperCase();
+            const tier = /^(SSS|SS|S|A|B|C|D|E)$/.test(tierValue) ? tierValue : "";
+            const powerText = String(digimon.poder || "").trim();
+            return {
+                id,
+                name,
+                tier,
+                power: Number(powerText.replace(/[^\d]/g, "")) || 0
+            };
+        });
+    }
+
+    async function submitPartyChange(action, party, slot = 0, digimon = 0) {
+        if (!partyToken) throw new Error("Atualize as parties antes de fazer uma alteração.");
+        const result = await requestPartyApi({
+            act: action,
+            party: String(party),
+            slot: String(slot),
+            digimon: String(digimon),
+            token: partyToken
+        }, "/ajax/dp-party-alterar.php");
+        if (result.sucesso !== true) {
+            throw new Error(String(result.mensagem || "O jogo recusou a alteração da party."));
+        }
+        return result;
+    }
+
     async function loadParty() {
         featureBusy = true;
         featureStatus = "Carregando parties...";
         render();
         try {
             const response = await fetch("/usuario_party", { credentials: "same-origin", cache: "no-store" });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
-            if (Array.from({ length: 5 }, (_, index) => parsed.querySelector(`#tabs-${index + 1}`)).some((panel) => !panel)) {
-                throw new Error("A página não retornou as cinco parties esperadas.");
+            if (!response.ok) throw new Error(`A página de parties respondeu com HTTP ${response.status}.`);
+            partyToken = extractPartyToken(await response.text());
+            const nextParties = [];
+            for (let number = 1; number <= 5; number += 1) {
+                const result = await requestPartyApi({ party: String(number), act: "formacao" });
+                nextParties.push(parsePartyFormation(result, number));
             }
-            partyData = Array.from({ length: 5 }, (_, index) => {
-                const number = index + 1;
-                const panel = parsed.querySelector(`#tabs-${number}`);
-                if (!panel) return { number, locked: "Party não disponível.", slots: [] };
-                const warning = panel.querySelector(".the-error-msg")?.textContent.trim() || "";
-                const slots = Array.from({ length: 3 }, (_, slotIndex) => {
-                    const slotNumber = slotIndex + 1;
-                    const container = panel.querySelector(`#Digimon${number}${slotNumber}`);
-                    if (!container) return null;
-                    const image = Array.from(container.querySelectorAll('a[href*="do=trocar"] img[src]'))
-                        .find((node) => (node.getAttribute("src") || "").includes("/digimons/"));
-                    let src = "";
-                    const rawSrc = image?.getAttribute("src")?.trim() || "";
-                    if (rawSrc) {
-                        try {
-                            const url = new URL(rawSrc, location.origin);
-                            if (url.origin === location.origin) src = url.href;
-                        } catch (error) {
-                            console.warn("[QOL - Digipets] Imagem de party inválida.", error);
-                        }
-                    }
-                    const file = decodeURIComponent(src.split("/").pop() || "");
-                    return {
-                        number: slotNumber,
-                        name: src ? file.replace(/\.[^.]+$/, "").replace(/\d+$/, "").replace(/[_-]+/g, " ") : "Espa\u00e7o vazio",
-                        src,
-                        removable: slotNumber > 1 && Boolean(container.querySelector('a[href*="act=remover"]'))
-                    };
-                }).filter(Boolean);
-                const selected = Array.from(panel.querySelectorAll("button"))
-                    .some((button) => button.textContent.trim().toLocaleLowerCase() === "selecionado");
-                const selectable = Boolean(panel.querySelector('a[href*="act=selecionar"]'));
-                return {
-                    number,
-                    letter: String.fromCharCode(64 + number),
-                    warning,
-                    selected,
-                    selectable,
-                    power: panel.querySelector(`[id="PartyBattlePower${number}"]`)?.textContent.trim() || "—",
-                    slots
-                };
-            });
+            partyData = nextParties;
             featureStatus = "Parties atualizadas.";
         } catch (error) {
             console.error("[QOL - Digipets] Falha ao carregar parties.", error);
@@ -1902,43 +2254,12 @@
         featureStatus = "Carregando Digimons disponíveis...";
         render();
         try {
-            const params = new URLSearchParams({ do: "trocar", party: String(party), slot: String(slot) });
-            const response = await fetch(`/usuario_party?${params}`, { credentials: "same-origin", cache: "no-store" });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
-            const select = parsed.querySelector('select[name="digimon"]');
-            if (!select) throw new Error("O jogo não retornou as op\u00e7ões para esta posi\u00e7ão.");
-            partySelection.options = Array.from(select.options)
-                .filter((option) => /^\d+$/.test(option.value) && option.textContent.trim())
-                .map((option) => {
-                    const label = option.textContent.trim();
-                    const metadata = `${label} ${option.getAttribute("title") || ""}`;
-                    const powerMatch = metadata.match(/\b(?:B\.?P\.?|power|poder)\s*[:\-]?\s*([\d.,]+)/i)
-                        || metadata.match(/([\d.,]+)\s*(?:B\.?P\.?|power|poder)\b/i);
-                    const tierMatch = metadata.match(/\b(?:rank|tier|classe)\s*[:\-]?\s*(SSS|SS|S|A|B|C|D|E)\b/i)
-                        || metadata.match(/\((SSS|SS|S|A|B|C|D|E)\)/i)
-                        || metadata.match(/\b(SSS|SS|S|A|B|C|D|E)\s*$/i);
-                    const tierValue = String(option.dataset.tier || option.dataset.rank || tierMatch?.[1] || "").toUpperCase();
-                    const tier = /^(SSS|SS|S|A|B|C|D|E)$/.test(tierValue) ? tierValue : "";
-                    const name = label
-                        .replace(/\b(?:B\.?P\.?|power|poder)\s*[:\-]?\s*[\d.,]+/gi, "")
-                        .replace(/[\d.,]+\s*(?:B\.?P\.?|power|poder)\b/gi, "")
-                        .replace(/\b(?:rank|tier|classe)\s*[:\-]?\s*(?:SSS|SS|S|A|B|C|D|E)\b/gi, "")
-                        .replace(/\((?:SSS|SS|S|A|B|C|D|E)\)/gi, "")
-                        .replace(/\s+(?:SSS|SS|S|A|B|C|D|E)$/i, "")
-                        .replace(/\s*[-|•]\s*/g, " ")
-                        .replace(/\s+/g, " ")
-                        .replace(/[\s(:,\-]+$/, "")
-                        .trim();
-                    const powerValue = String(option.dataset.bp || option.dataset.power || powerMatch?.[1] || "").match(/[\d.,]+/)?.[0] || "";
-                    return {
-                        id: option.value,
-                        label,
-                        name: name || label,
-                        power: Number(powerValue.replace(/[.,]/g, "")) || 0,
-                        tier
-                    };
-                });
+            const result = await requestPartyApi({
+                party: String(party),
+                slot: String(slot),
+                act: "digimons"
+            });
+            partySelection.options = parsePartyDigimonOptions(result);
             featureStatus = partySelection.options.length
                 ? `${partySelection.options.length} Digimon(s) disponíveis.`
                 : "Não há Digimons disponíveis para esta posi\u00e7ão.";
@@ -1955,20 +2276,7 @@
         featureStatus = "Salvando party...";
         render();
         try {
-            const params = action === "select"
-                ? new URLSearchParams({ act: "selecionar", party: String(party) })
-                : new URLSearchParams({ do: "", party: String(party), slot: String(slot), act: action });
-            const response = await fetch(`/usuario_party?${params}`, {
-                method: action === "mudar" ? "POST" : "GET",
-                credentials: "same-origin",
-                cache: "no-store",
-                headers: action === "mudar"
-                    ? { Accept: "text/html", "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }
-                    : { Accept: "text/html" },
-                ...(action === "mudar" ? { body: new URLSearchParams({ digimon }) } : {})
-            });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            await response.text();
+            await submitPartyChange(action === "select" ? "selecionar" : action, party, slot, digimon || 0);
             partySelection = null;
             await loadParty();
             if (!partyData.length) return;
@@ -2067,6 +2375,47 @@
         return filters;
     }
 
+    function parseShopDigimonDetails(parsed, dropt) {
+        const tooltipId = dropt?.getAttribute("data-tooltip-content")?.match(/^#tooltip_content(\d+)$/)?.[1];
+        const root = tooltipId ? parsed.getElementById(`tooltip_content${tooltipId}`) : null;
+        if (!root) return null;
+        const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
+        const node = (prefix) => root.querySelector(`#${prefix}${tooltipId}`);
+        const textOf = (prefix) => clean(node(prefix)?.textContent);
+        const titleOf = (prefix) => {
+            const element = node(prefix);
+            const titled = element?.matches("[title]") ? element : element?.querySelector("[title]");
+            return clean(titled?.getAttribute("title"));
+        };
+        const statOf = (stat) => {
+            const values = node(`BoxDigimonStatus${stat}`)?.querySelectorAll("span") || [];
+            return clean(values[values.length - 1]?.textContent);
+        };
+        const domados = Array.from(root.querySelectorAll("small"))
+            .map((element) => clean(element.textContent))
+            .find((text) => /domados/i.test(text)) || "";
+        return {
+            name: textOf("BoxDigimonNome"),
+            species: textOf("BoxDigimonEspecie"),
+            level: textOf("BoxDigimonLevel"),
+            bp: textOf("BoxDigimonBPowerValor"),
+            domados,
+            friendship: titleOf("BoxDigimonAmizade"),
+            sp: titleOf("BoxDigimonSP"),
+            element: titleOf("BoxDigimonElemento"),
+            attribute: titleOf("BoxDigimonAtb"),
+            family: titleOf("BoxDigimonFamilia"),
+            attitude: textOf("BoxDigimonAtitude"),
+            attitudeEffect: titleOf("BoxDigimonAtitude"),
+            form: textOf("BoxDigimonForma"),
+            equip: textOf("BoxDigimonEquip"),
+            hp: statOf("HP"),
+            atk: statOf("ATK"),
+            spd: statOf("SPD"),
+            def: statOf("DEF")
+        };
+    }
+
     function parseShopListing(html, type, filter = state.shopFilter, currentPage = state.shopPage) {
         const parsed = new DOMParser().parseFromString(html, "text/html");
         const products = Array.from(parsed.querySelectorAll("table tbody tr")).map((row) => {
@@ -2089,8 +2438,9 @@
                 }
             };
             const imageNode = cells[0].querySelector("img");
-            const tierNode = type === "1" ? cells[0].querySelector('img[src*="icone_tier_"]') : null;
-            const tierName = tierNode?.getAttribute("src")?.match(/icone_tier_([^./]+)\./i)?.[1]?.toUpperCase() || "";
+            const tierNode = type === "1" ? cells[0].querySelector('.dropt img[src*="/icones/tier_"]') : null;
+            const tierName = tierNode?.getAttribute("src")?.match(/\/icones\/tier_([a-z]+)\./i)?.[1]?.toUpperCase() || "";
+            const details = type === "1" ? parseShopDigimonDetails(parsed, cells[0].querySelector(".dropt")) : null;
             return {
                 id,
                 name,
@@ -2098,6 +2448,7 @@
                 image: localSrc(imageNode),
                 tier: localSrc(tierNode),
                 tierName,
+                details,
                 likes: cells[1].querySelector(`.likes-${id}`)?.textContent.trim() || "0",
                 dislikes: cells[1].querySelector(`.dislikes-${id}`)?.textContent.trim() || "0"
             };
@@ -2551,7 +2902,790 @@
         }
     }
 
+    function normalizeBagItemName(name) {
+        return String(name || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+    }
+
+    function getBagFavoriteKey(item) {
+        return `${item.category}|${normalizeBagItemName(item.name)}|${item.imagePath.toLocaleLowerCase()}`;
+    }
+
+    function parseBagListing(html) {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        return [...parsed.querySelectorAll(".mochila_item[id^='item_']")].map((card, order) => {
+            const cardId = card.id.match(/^item_(\d+)$/)?.[1];
+            const trigger = card.querySelector(".dropt_mochila[data-id]");
+            const checkbox = card.querySelector(".item_apagar");
+            const id = String(trigger?.getAttribute("data-id") || checkbox?.value || cardId || "");
+            const name = card.querySelector(".mochila_nome")?.textContent?.trim() || "";
+            const imageUrl = card.querySelector("img")?.getAttribute("src") || "";
+            let imagePath = "";
+            try {
+                const image = new URL(imageUrl, location.origin);
+                if (image.origin === location.origin) imagePath = image.pathname;
+            } catch (error) {
+                console.warn("[QOL - Digipets] Imagem de item inválida na mochila.", error);
+            }
+            const quantity = Number(card.getAttribute("data-quantidade")) || 1;
+            const category = /^\d+$/.test(card.getAttribute("data-category") || "")
+                ? card.getAttribute("data-category")
+                : "0";
+            if (!/^\d+$/.test(id) || !name) return null;
+            const item = { id, name, imagePath, image: imagePath, category, quantity, order };
+            item.favoriteKey = getBagFavoriteKey(item);
+            return item;
+        }).filter(Boolean);
+    }
+
+    function filterAndSortBagItems(items, { query = "", category = "all", sort = "recent", favoriteKeys = [] } = {}) {
+        const normalizedQuery = normalizeBagItemName(query);
+        return items
+            .filter((item) => (category === "all" || item.category === category)
+                && normalizeBagItemName(item.name).includes(normalizedQuery))
+            .sort((first, second) => {
+                const favoriteOrder = Number(favoriteKeys.includes(second.favoriteKey))
+                    - Number(favoriteKeys.includes(first.favoriteKey));
+                if (favoriteOrder) return favoriteOrder;
+                const recentOrder = (Number(first.order) || 0) - (Number(second.order) || 0);
+                if (sort === "name") return first.name.localeCompare(second.name, "pt-BR") || recentOrder;
+                if (sort === "quantity") return Number(second.quantity) - Number(first.quantity) || recentOrder;
+                return recentOrder;
+            });
+    }
+
+    function parseBagDetailMarkup(html) {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        const descriptionNode = parsed.querySelector(".well.well-md, .well-md, .well, .item-description, .descricao")
+            || parsed.querySelector("p");
+        const imageUrl = parsed.querySelector("img[src]")?.getAttribute("src") || "";
+        let image = "";
+        try {
+            const imageUrlResolved = new URL(imageUrl, location.origin);
+            if (imageUrlResolved.origin === location.origin) image = imageUrlResolved.pathname;
+        } catch (error) {
+            if (imageUrl) console.warn("[QOL - Digipets] Imagem inválida nos detalhes da mochila.", error);
+        }
+        const inputs = [...parsed.querySelectorAll("input[name='dslot']")];
+        return {
+            description: (descriptionNode?.textContent || "").replace(/\s+/g, " ").trim(),
+            image,
+            requiresPosition: inputs.length > 0,
+            positions: inputs.filter((input) => !input.disabled && !input.hidden).map((input) => {
+                const labelNode = input.closest("label");
+                const slotImageNode = labelNode?.querySelector?.("img[src]");
+                const name = (slotImageNode?.getAttribute("alt") || slotImageNode?.getAttribute("title")
+                    || labelNode?.textContent || "").replace(/\s+/g, " ").trim();
+                const slotImage = slotImageNode?.getAttribute("src") || "";
+                let image = "";
+                try {
+                    if (slotImage) {
+                        const url = new URL(slotImage, location.origin);
+                        if (url.origin === location.origin) image = url.pathname;
+                    }
+                } catch (error) {
+                    console.warn("[QOL - Digipets] Imagem inválida na posição da party.", error);
+                }
+                return { value: input.value, label: `Posição ${input.value}`, name, image };
+            }).filter((position) => /^\d+$/.test(position.value))
+        };
+    }
+
+    async function readSiteHtml(response) {
+        const contentType = response.headers.get("content-type") || "";
+        const headerCharset = contentType.match(/charset\s*=\s*["']?([^;"'\s]+)/i)?.[1];
+        const bytes = await response.arrayBuffer();
+        const preview = new TextDecoder("windows-1252").decode(bytes.slice(0, 2048));
+        const metaCharset = preview.match(/<meta[^>]+charset\s*=\s*["']?([^;"'\s/>]+)/i)?.[1]
+            || preview.match(/<meta[^>]+content\s*=\s*["'][^"']*charset=([^;"'\s]+)/i)?.[1];
+        const charset = headerCharset || metaCharset || "utf-8";
+        try {
+            return new TextDecoder(charset).decode(bytes);
+        } catch (error) {
+            throw new Error(`O navegador não consegue decodificar a resposta (${charset}).`);
+        }
+    }
+
+    async function requestBagJson(endpoint, fields) {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: new URLSearchParams(fields)
+        });
+        if (!response.ok) throw new Error(`O DigiPets respondeu com HTTP ${response.status}.`);
+        const result = await response.json();
+        if (!result || typeof result !== "object" || Array.isArray(result)) {
+            throw new Error("O DigiPets retornou uma resposta inválida.");
+        }
+        return result;
+    }
+
+    function renderBagResults() {
+        const results = modalContent.querySelector("#bag-items");
+        const status = modalContent.querySelector("#bag-status");
+        const detailStatus = modalContent.querySelector("#bag-detail-status");
+        const deleteButton = modalContent.querySelector('[data-action="bag-delete"]');
+        if (!results || !status || !deleteButton) return;
+        const visibleItems = filterAndSortBagItems(bagItems, {
+            query: bagSearch,
+            category: bagCategory,
+            sort: bagSort,
+            favoriteKeys: state.favoriteItems
+        });
+        status.textContent = bagLoading
+            ? "Atualizando mochila…"
+            : bagStatus || `${visibleItems.length} item(ns) encontrado(s) · ${bagSelectedIds.size} selecionado(s).`;
+        if (detailStatus) detailStatus.textContent = bagStatus;
+        deleteButton.disabled = bagLoading || bagSelectedIds.size === 0;
+        if (bagLoading && !bagItems.length) {
+            results.innerHTML = '<div class="modal-empty">Carregando os itens…</div>';
+            return;
+        }
+        if (!visibleItems.length) {
+            results.innerHTML = '<div class="modal-empty">Nenhum item corresponde à pesquisa.</div>';
+            return;
+        }
+        results.innerHTML = visibleItems.map((item) => {
+            const favorite = state.favoriteItems.includes(item.favoriteKey);
+            return `<article class="bag-item">
+                <label class="bag-item-select" title="Selecionar para excluir">
+                    <input type="checkbox" data-action="bag-select" data-item-id="${escapeHtml(item.id)}" ${bagSelectedIds.has(item.id) ? "checked" : ""} aria-label="Selecionar ${escapeHtml(item.name)}">
+                    <span></span>
+                </label>
+                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy">` : '<span class="bag-item-image" aria-hidden="true">🎒</span>'}
+                <div class="bag-item-copy">
+                    <strong title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong>
+                    <small>Quantidade: ${escapeHtml(item.quantity)}</small>
+                </div>
+                <div class="bag-item-actions">
+                    <button class="favorite-action" type="button" data-action="bag-favorite" data-item-id="${escapeHtml(item.id)}" aria-pressed="${favorite}" title="${favorite ? "Remover favorito" : "Favoritar"}">${favorite ? "★" : "☆"}</button>
+                    <button class="gray" type="button" data-action="bag-details" data-item-id="${escapeHtml(item.id)}" title="Ver detalhes e opções de uso" ${bagDetailsLoading || bagLoading ? "disabled" : ""}>Detalhes</button>
+                </div>
+            </article>`;
+        }).join("");
+    }
+
+    function renderBag() {
+        const scrollTop = modalContent.scrollTop;
+        const detailHadFocus = modalContent.querySelector("#bag-detail")?.contains(shadow.activeElement);
+        modalContent.innerHTML = `
+            <div class="bag-toolbar">
+                <input id="bag-search" type="search" value="${escapeHtml(bagSearch)}" placeholder="Pesquisar itens..." aria-label="Pesquisar itens da mochila">
+                <select id="bag-sort" aria-label="Ordenar itens da mochila">
+                    <option value="recent" ${bagSort === "recent" ? "selected" : ""}>Mais recentes</option>
+                    <option value="name" ${bagSort === "name" ? "selected" : ""}>Nome (A-Z)</option>
+                    <option value="quantity" ${bagSort === "quantity" ? "selected" : ""}>Maior quantidade</option>
+                </select>
+                <button class="gray" type="button" data-action="bag-refresh" ${bagLoading ? "disabled" : ""}>↻ Atualizar</button>
+                <button class="red" type="button" data-action="bag-delete" ${bagLoading || !bagSelectedIds.size ? "disabled" : ""}>Excluir selecionados</button>
+            </div>
+            <div class="bag-categories" role="group" aria-label="Filtrar itens por categoria">
+                ${BAG_CATEGORY_FILTERS.map(([value, label]) => `<button class="bag-category" type="button" data-action="bag-category" data-category="${value}" aria-pressed="${bagCategory === value}">${label}</button>`).join("")}
+            </div>
+            <div class="bag-status" id="bag-status" role="status" aria-live="polite"></div>
+            ${bagDetails ? `<div class="bag-detail-overlay"><section class="bag-detail" id="bag-detail" role="dialog" aria-modal="true" aria-labelledby="bag-detail-title">
+                <div class="bag-detail-head">
+                    <div class="bag-detail-title"><small>Detalhes do item</small><strong id="bag-detail-title">${escapeHtml(bagDetails.name)}</strong></div>
+                    <button class="gray" type="button" data-action="bag-detail-close" aria-label="Fechar detalhes">×</button>
+                </div>
+                <div class="bag-detail-summary">
+                    <div class="bag-detail-image">${bagDetails.image ? `<img src="${escapeHtml(bagDetails.image)}" alt="${escapeHtml(bagDetails.name)}">` : '<span aria-hidden="true">🎒</span>'}</div>
+                    <div class="bag-detail-copy">
+                        <span class="bag-detail-quantity">Na mochila: ${escapeHtml(bagDetails.quantityMax)}</span>
+                        <p class="bag-detail-description">${escapeHtml(bagDetails.description || "Sem descrição adicional.")}</p>
+                    </div>
+                </div>
+                ${(bagDetails.canUse || bagDetails.canEquip) && bagDetails.positions.length ? `<div class="bag-target-heading" id="bag-target-heading">Selecione o Digimon</div>
+                <div class="bag-equip-slots" role="radiogroup" aria-labelledby="bag-target-heading">
+                    ${bagDetails.positions.map((position) => `<label class="bag-equip-slot">
+                        ${position.image ? `<img src="${escapeHtml(position.image)}" alt="">` : '<span class="bag-target-placeholder" aria-hidden="true">🐉</span>'}
+                        <input type="radio" name="bag-target-position" value="${escapeHtml(position.value)}" ${bagLoading ? "disabled" : ""}>
+                        <span class="bag-target-copy"><strong>${escapeHtml(position.name || "Digimon")}</strong><small>${escapeHtml(position.label)}</small></span>
+                    </label>`).join("")}
+                </div>` : ""}
+                ${bagDetails.requiresPosition && !bagDetails.positions.length ? "<small>Nenhum Digimon disponível para este item.</small>" : ""}
+                ${bagDetails.canUse ? `<div class="bag-use-controls">
+                    <label>Quantidade para usar <input id="bag-use-quantity" type="number" min="1" max="${escapeHtml(bagDetails.quantityMax)}" value="${escapeHtml(bagDetails.quantity)}"></label>
+                    <button class="green" type="button" data-action="bag-use" data-item-id="${escapeHtml(bagDetails.id)}" ${bagLoading || (bagDetails.requiresPosition && !bagDetails.positions.length) ? "disabled" : ""}>Usar item</button>
+                </div>` : ""}
+                ${bagDetails.canEquip ? `<div class="bag-use-controls">
+                    <button class="green" type="button" data-action="bag-equip" data-item-id="${escapeHtml(bagDetails.id)}" ${bagLoading || bagDetails.equipAttempted || !bagDetails.positions.length ? "disabled" : ""}>Equipar</button>
+                </div><small>${bagDetails.positions.length ? "O equipamento atual do Digimon poderá ser substituído." : "Nenhuma posição de Digimon disponível."}</small>` : ""}
+                ${!bagDetails.canUse && !bagDetails.canEquip ? '<small>Nenhuma ação de uso ou equipamento disponível no atalho.</small>' : ""}
+                <div class="bag-status" id="bag-detail-status" role="status" aria-live="polite"></div>
+            </section></div>` : ""}
+            <div class="bag-items" id="bag-items"></div>
+            ${bagDeleteConfirm ? `<div class="bag-confirm" role="alertdialog" aria-modal="true" aria-label="Confirmar exclusão">
+                <div class="bag-confirm-card"><strong>Excluir itens selecionados?</strong><p>A ação não pode ser desfeita. Os favoritos permanecerão salvos.</p>
+                    <div><button class="gray" type="button" data-action="bag-delete-cancel">Cancelar</button><button class="red" type="button" data-action="bag-delete-confirm">Excluir</button></div>
+                </div>
+            </div>` : ""}
+        `;
+        renderBagResults();
+        modalContent.classList.toggle("bag-details-open", Boolean(bagDetails));
+        modalContent.scrollTop = scrollTop;
+        if (detailHadFocus && bagDetails) {
+            modalContent.querySelector('[data-action="bag-detail-close"]')?.focus({ preventScroll: true });
+        }
+    }
+
+    async function loadBag() {
+        const requestId = ++bagRequestId;
+        bagLoading = true;
+        bagStatus = "";
+        render();
+        try {
+            const response = await fetch("/usuario_mochila", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "text/html" }
+            });
+            if (!response.ok) throw new Error(`A mochila respondeu com HTTP ${response.status}.`);
+            const finalUrl = new URL(response.url, location.origin);
+            if (finalUrl.origin !== location.origin || finalUrl.pathname !== "/usuario_mochila") {
+                throw new Error("A sessão do DigiPets expirou ou a mochila redirecionou para outra página.");
+            }
+            const items = parseBagListing(await readSiteHtml(response));
+            if (requestId !== bagRequestId) return;
+            bagItems = items;
+            const existingIds = new Set(items.map((item) => item.id));
+            for (const id of bagSelectedIds) if (!existingIds.has(id)) bagSelectedIds.delete(id);
+            if (!items.length) bagStatus = "Nenhum item foi encontrado. Se a mochila não estiver vazia, atualize novamente.";
+        } catch (error) {
+            if (requestId !== bagRequestId) return;
+            console.error("[QOL - Digipets] Não foi possível carregar a mochila.", error);
+            bagStatus = error.message || "Falha ao carregar a mochila.";
+        } finally {
+            if (requestId === bagRequestId) {
+                bagLoading = false;
+                render();
+            }
+        }
+    }
+
+    async function openBagDetails(itemId) {
+        const item = bagItems.find((entry) => entry.id === itemId);
+        if (!item || bagDetailsLoading || bagLoading) return;
+        bagDetailsLoading = true;
+        bagDetails = null;
+        bagStatus = "Carregando detalhes…";
+        render();
+        try {
+            const result = await requestBagJson("/ajax/mochila/detalhes.php", { id: item.id });
+            if (typeof result.exibe !== "string" || typeof result.botoes !== "string") {
+                throw new Error("O DigiPets retornou detalhes em um formato inesperado.");
+            }
+            const details = parseBagDetailMarkup(result.exibe);
+            const actions = new DOMParser().parseFromString(result.botoes, "text/html");
+            const quantityInput = actions.querySelector("#qnt, [name='qnt']");
+            const equipButton = actions.querySelector("#equipar");
+            bagDetails = {
+                id: item.id,
+                name: item.name,
+                description: details.description,
+                image: details.image,
+                canUse: Boolean(actions.querySelector("#usar")),
+                canEquip: Boolean(equipButton && !equipButton.disabled && !equipButton.hidden && equipButton.style.display !== "none"),
+                equipAttempted: false,
+                quantityMax: Math.max(1, item.quantity),
+                quantity: Math.max(1, Math.min(item.quantity, Number(quantityInput?.value) || 1)),
+                requiresPosition: details.requiresPosition,
+                positions: details.positions
+            };
+            bagStatus = "";
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível carregar os detalhes do item.", error);
+            bagStatus = error.message || "Falha ao carregar os detalhes do item.";
+        } finally {
+            bagDetailsLoading = false;
+            render();
+            if (bagDetails?.id === itemId && modalView === "bag") {
+                modalContent.querySelector('[data-action="bag-detail-close"]')?.focus({ preventScroll: true });
+            }
+        }
+    }
+
+    function closeBagDetails() {
+        const itemId = bagDetails?.id;
+        bagDetails = null;
+        renderBag();
+        if (itemId) modalContent.querySelector(`[data-action="bag-details"][data-item-id="${itemId}"]`)?.focus({ preventScroll: true });
+    }
+
+    function handleBagDetailKeydown(event) {
+        if (!bagDetails) return false;
+        if (event.key === "Escape") {
+            event.preventDefault();
+            closeBagDetails();
+            return true;
+        }
+        if (event.key !== "Tab") return false;
+        const dialog = modalContent.querySelector("#bag-detail");
+        const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')];
+        const index = controls.indexOf(shadow.activeElement);
+        if (controls.length && (index < 0 || (event.shiftKey ? index === 0 : index === controls.length - 1))) {
+            event.preventDefault();
+            controls[event.shiftKey ? controls.length - 1 : 0].focus();
+        }
+        return true;
+    }
+
+    async function useBagItem(itemId) {
+        const item = bagItems.find((entry) => entry.id === itemId);
+        if (!item || !bagDetails || bagDetails.id !== itemId || bagLoading) return;
+        const quantity = Number(modalContent.querySelector("#bag-use-quantity")?.value);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.quantity) {
+            showToast(`Escolha uma quantidade entre 1 e ${item.quantity}.`);
+            return;
+        }
+        const fields = { id: item.id, qnt: String(quantity) };
+        const position = modalContent.querySelector('input[name="bag-target-position"]:checked')?.value || "";
+        if (bagDetails.requiresPosition) {
+            if (!bagDetails.positions.some((entry) => entry.value === position)) {
+                showToast("Selecione o Digimon que receberá o item.");
+                return;
+            }
+            fields.pos = position;
+        }
+        bagLoading = true;
+        bagStatus = "Usando item…";
+        renderBagResults();
+        try {
+            const result = await requestBagJson("/ajax/mochila/usar.php", fields);
+            if (result.usou !== "s" || result.item_qnt === null || result.item_qnt === undefined
+                || result.item_qnt === "" || !Number.isFinite(Number(result.item_qnt))) {
+                throw new Error(typeof result.mensagem === "string" ? result.mensagem : "O DigiPets não confirmou o uso do item.");
+            }
+            bagDetails = null;
+            bagSelectedIds.delete(item.id);
+            await loadBag();
+            bagStatus = "Item usado. Mochila atualizada.";
+            render();
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível usar o item.", error);
+            bagLoading = false;
+            bagStatus = error.message || "Falha ao usar o item.";
+            render();
+        }
+    }
+
+    async function equipBagItem(itemId) {
+        const details = bagDetails;
+        if (!details || details.id !== itemId || !details.canEquip || details.equipAttempted || bagLoading) return;
+        const position = modalContent.querySelector('input[name="bag-target-position"]:checked')?.value || "";
+        if (!details.positions.some((entry) => entry.value === position)) {
+            showToast("Selecione o Digimon que receberá o equipamento.");
+            return;
+        }
+        details.equipAttempted = true;
+        bagLoading = true;
+        bagStatus = "Enviando solicitação de equipamento…";
+        renderBag();
+        try {
+            const result = await requestBagJson("/ajax/mochila/equipar.php", { id: itemId, pos: position });
+            const notice = typeof result.mensagem === "string"
+                ? new DOMParser().parseFromString(result.mensagem, "text/html").body.textContent.replace(/\s+/g, " ").trim()
+                : "";
+            if (bagDetails === details) {
+                bagStatus = `${notice ? `${notice} ` : ""}O resultado não foi confirmado. Confira o equipamento no jogo antes de tentar novamente.`;
+            }
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível confirmar o equipamento.", error);
+            if (bagDetails === details) {
+                bagStatus = `${error.message || "Falha na solicitação."} Confira o equipamento no jogo antes de tentar novamente.`;
+            }
+        } finally {
+            bagLoading = false;
+            render();
+        }
+    }
+
+    async function deleteSelectedBagItems() {
+        const ids = [...bagSelectedIds].filter((id) => bagItems.some((item) => item.id === id));
+        if (!ids.length || bagLoading) return;
+        bagLoading = true;
+        bagDeleteConfirm = false;
+        bagStatus = "Excluindo itens…";
+        renderBag();
+        try {
+            const result = await requestBagJson("/ajax/mochila/apagar.php", { id: ids.join(",") });
+            if (result.mochila_qnt === undefined || !Number.isFinite(Number(result.mochila_qnt))) {
+                throw new Error("O DigiPets não confirmou a exclusão dos itens.");
+            }
+            for (const id of ids) bagSelectedIds.delete(id);
+            await loadBag();
+            bagStatus = `${ids.length} item(ns) excluído(s). Favoritos preservados.`;
+            render();
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível excluir os itens selecionados.", error);
+            bagLoading = false;
+            bagStatus = error.message || "Falha ao excluir os itens.";
+            render();
+        }
+    }
+
+    function parseMailListing(html) {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        return [...parsed.querySelectorAll(".messages-container .message-block")].map((block) => {
+            const link = block.querySelector("a.message-link[href]");
+            if (!link) return null;
+            let url;
+            try {
+                url = new URL(link.getAttribute("href"), location.origin);
+            } catch (error) {
+                return null;
+            }
+            const id = url.searchParams.get("id") || "";
+            if (url.origin !== location.origin || url.pathname !== "/usuario_correio_ler" || !/^\d+$/.test(id)) return null;
+            const sender = block.querySelector(".avatar strong")?.textContent?.trim() || "Remetente desconhecido";
+            const timestamp = block.querySelector(".avatar i")?.textContent?.trim() || "";
+            const preview = block.querySelector(".msg-content")?.textContent?.trim().replace(/\s+/g, " ")
+                || "Sem prévia disponível.";
+            return {
+                id,
+                sender,
+                timestamp,
+                preview,
+                summary: `${sender} ${timestamp} ${preview}`.trim().slice(0, 1000)
+            };
+        }).filter(Boolean);
+    }
+
+    function parseMailThread(parsed) {
+        const nodes = [...parsed.querySelectorAll("#MsgScroll .conversation-single")];
+        if (!nodes.length) {
+            throw new Error("Não foi possível localizar as mensagens da conversa nesta resposta do DigiPets.");
+        }
+        return nodes.map((node) => {
+            const sender = node.querySelector(".user-name")?.textContent?.trim() || "Remetente desconhecido";
+            const timestamp = node.querySelector(".date-time")?.textContent?.trim() || "";
+            const paragraphs = [...node.querySelectorAll(".conversation-text p")];
+            const text = paragraphs.map((paragraph) => {
+                const copy = paragraph.cloneNode(true);
+                copy.querySelectorAll("br").forEach((breakElement) =>
+                    breakElement.replaceWith(copy.ownerDocument.createTextNode("\n"))
+                );
+                copy.querySelectorAll("script, style").forEach((element) => element.remove());
+                return copy.textContent || "";
+            }).join("\n\n")
+                .replace(/\r/g, "")
+                .replace(/[ \t]+\n/g, "\n")
+                .replace(/\n{3,}/g, "\n\n")
+                .trim();
+            return { sender, timestamp, text: text || "Mensagem sem texto." };
+        });
+    }
+
+    function buildMailReplyRequest(messageId, message) {
+        if (!/^\d+$/.test(messageId)) throw new Error("ID de conversa inválido.");
+        return {
+            url: `/usuario_correio_ler?id=${encodeURIComponent(messageId)}&act=enviar`,
+            options: {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    Accept: "text/html",
+                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+                },
+                body: new URLSearchParams({ mensagem: message })
+            }
+        };
+    }
+
+    async function loadMail() {
+        const requestId = ++mailRequestId;
+        mailLoading = true;
+        mailStatus = "";
+        render();
+        try {
+            const response = await fetch("/usuario_correio", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "text/html" }
+            });
+            if (!response.ok) throw new Error(`O correio respondeu com HTTP ${response.status}.`);
+            const finalUrl = new URL(response.url, location.origin);
+            if (finalUrl.origin !== location.origin || finalUrl.pathname !== "/usuario_correio") {
+                throw new Error("A sessão do DigiPets expirou ou o correio redirecionou para outra página.");
+            }
+            const entries = parseMailListing(await readSiteHtml(response));
+            if (requestId !== mailRequestId) return;
+            mailEntries = entries;
+            if (!entries.length) mailStatus = "Nenhuma mensagem encontrada.";
+        } catch (error) {
+            if (requestId !== mailRequestId) return;
+            console.error("[QOL - Digipets] Não foi possível carregar o correio.", error);
+            mailStatus = error.message || "Falha ao carregar o correio.";
+        } finally {
+            if (requestId === mailRequestId) {
+                mailLoading = false;
+                render();
+            }
+        }
+    }
+
+    function renderMail() {
+        if (mailView === "compose") {
+            modalContent.innerHTML = `
+                <div class="mail-toolbar"><button class="gray" type="button" data-action="mail-back" ${mailSubmitting ? "disabled" : ""}>← Mensagens</button></div>
+                <form class="mail-compose" id="mail-compose" novalidate>
+                    <label>Destinatário<input id="mail-recipient" name="usuario" type="text" value="${escapeHtml(mailDraftRecipient)}" autocomplete="off" required></label>
+                    <label>Mensagem<textarea id="mail-message" name="mensagem" rows="8" required>${escapeHtml(mailDraftMessage)}</textarea></label>
+                    <div class="mail-status" role="status" aria-live="polite">${escapeHtml(mailStatus)}</div>
+                    <button class="green" type="submit" data-action="mail-send" ${mailSubmitting ? "disabled" : ""}>${mailSubmitting ? "Enviando…" : "Enviar mensagem"}</button>
+                </form>
+            `;
+            return;
+        }
+        if (mailView === "read" && mailMessage) {
+            modalContent.innerHTML = `
+                <div class="mail-toolbar"><button class="gray" type="button" data-action="mail-back" ${mailSubmitting ? "disabled" : ""}>← Mensagens</button></div>
+                <section class="mail-reading" aria-label="Conversa">
+                    <div class="mail-reading-head"><strong>Conversa · ${escapeHtml(mailMessage.title)}</strong><small>${mailMessage.messages.length} mensagem(ns)</small></div>
+                    <div class="mail-thread">${mailMessage.messages.map((message) => `
+                        <article class="mail-message">
+                            <div class="mail-message-meta"><strong>${escapeHtml(message.sender)}</strong><time>${escapeHtml(message.timestamp)}</time></div>
+                            <div class="mail-message-body">${escapeHtml(message.text)}</div>
+                        </article>`).join("")}</div>
+                    <form class="mail-reply" id="mail-reply" novalidate>
+                        <label for="mail-reply-message">Responder</label>
+                        <div class="mail-stickers" role="group" aria-label="Inserir figurinha">
+                            ${MAIL_STICKERS.map((sticker) => `<button class="mail-sticker" type="button" data-action="mail-sticker" data-sticker="${sticker}" title="Inserir :${sticker}:" aria-label="Inserir figurinha ${sticker}" ${mailSubmitting ? "disabled" : ""}><img src="/recursos/img/stickers/${sticker}.png" alt="" loading="lazy"></button>`).join("")}
+                        </div>
+                        <textarea id="mail-reply-message" name="mensagem" rows="4" placeholder="Escreva sua resposta..." required ${mailSubmitting ? "disabled" : ""}>${escapeHtml(mailReplyDraft)}</textarea>
+                        <div class="mail-status" role="status" aria-live="polite">${escapeHtml(mailStatus)}</div>
+                        <button class="green" type="submit" data-action="mail-reply-send" ${mailSubmitting ? "disabled" : ""}>${mailSubmitting ? "Enviando…" : "Enviar resposta"}</button>
+                    </form>
+                </section>
+            `;
+            return;
+        }
+        const query = normalizeBagItemName(mailSearch);
+        const visible = mailEntries.filter((entry) => normalizeBagItemName(entry.summary).includes(query));
+        modalContent.innerHTML = `
+            <div class="mail-toolbar">
+                <input id="mail-search" type="search" value="${escapeHtml(mailSearch)}" placeholder="Pesquisar mensagens..." aria-label="Pesquisar mensagens">
+                <button class="gray" type="button" data-action="mail-compose">✎ Nova mensagem</button>
+                <button class="gray" type="button" data-action="mail-refresh" ${mailLoading ? "disabled" : ""}>↻ Atualizar</button>
+            </div>
+            <div class="mail-status" role="status" aria-live="polite">${escapeHtml(mailLoading ? "Atualizando correio…" : mailStatus || `${visible.length} mensagem(ns).`)}</div>
+            <div class="mail-list">${visible.length ? visible.map((entry) => `
+                <article class="mail-entry">
+                    <div class="mail-entry-main">
+                        <div class="mail-entry-meta"><strong>${escapeHtml(entry.sender)}</strong><time>${escapeHtml(entry.timestamp)}</time></div>
+                        <p class="mail-entry-preview">${escapeHtml(entry.preview)}</p>
+                    </div>
+                    <button class="gray" type="button" data-action="mail-read" data-message-id="${escapeHtml(entry.id)}" aria-label="Abrir conversa com ${escapeHtml(entry.sender)}">Ver conversa</button>
+                </article>`).join("") : '<div class="modal-empty">Nenhuma mensagem corresponde à pesquisa.</div>'}</div>
+        `;
+    }
+
+    async function fetchMailThread(messageId) {
+        if (!/^\d+$/.test(messageId)) throw new Error("ID de conversa inválido.");
+        const requestUrl = `/usuario_correio_ler?id=${encodeURIComponent(messageId)}`;
+        const response = await fetch(requestUrl, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "text/html" }
+        });
+        if (!response.ok) throw new Error(`A mensagem respondeu com HTTP ${response.status}.`);
+        const finalUrl = new URL(response.url || requestUrl, location.origin);
+        if (finalUrl.origin !== location.origin
+            || finalUrl.pathname !== "/usuario_correio_ler"
+            || finalUrl.searchParams.get("id") !== messageId) {
+            throw new Error("A sessão expirou ou o DigiPets não abriu a conversa solicitada.");
+        }
+        const parsed = new DOMParser().parseFromString(await readSiteHtml(response), "text/html");
+        parsed.querySelectorAll("script, style, noscript, nav, header, footer, form")
+            .forEach((element) => element.remove());
+        return parseMailThread(parsed);
+    }
+
+    async function openMailMessage(messageId) {
+        if (!/^\d+$/.test(messageId) || mailLoading) return;
+        if (mailMessage?.id !== messageId) mailReplyDraft = "";
+        mailLoading = true;
+        mailStatus = "Abrindo mensagem…";
+        render();
+        try {
+            const messages = await fetchMailThread(messageId);
+            const entry = mailEntries.find((item) => item.id === messageId);
+            mailMessage = {
+                id: messageId,
+                title: entry?.sender || messages.at(-1)?.sender || "Conversa",
+                messages
+            };
+            mailView = "read";
+            mailStatus = "";
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível abrir a mensagem.", error);
+            mailStatus = error.message || "Falha ao abrir a mensagem.";
+        } finally {
+            mailLoading = false;
+            render();
+        }
+    }
+
+    async function sendMailMessage() {
+        const recipient = modalContent.querySelector("#mail-recipient")?.value.trim() || "";
+        const message = modalContent.querySelector("#mail-message")?.value || "";
+        if (!recipient || !message.trim() || mailSubmitting) {
+            showToast("Informe o destinatário e escreva a mensagem.");
+            return;
+        }
+        mailDraftRecipient = recipient;
+        mailDraftMessage = message;
+        mailSubmitting = true;
+        mailStatus = "Enviando mensagem…";
+        render();
+        try {
+            await fetch("/usuario_correio_criar?act=enviar", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    Accept: "text/html",
+                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+                },
+                body: new URLSearchParams({ usuario: recipient, mensagem: message })
+            });
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível enviar a mensagem.", error);
+        }
+        mailDraftRecipient = "";
+        mailDraftMessage = "";
+        mailStatus = "";
+        mailView = "list";
+        mailSubmitting = false;
+        render();
+        await loadMail();
+    }
+
+    async function sendMailReply() {
+        const message = modalContent.querySelector("#mail-reply-message")?.value || mailReplyDraft;
+        if (!mailMessage?.id || !message.trim() || mailSubmitting) {
+            if (!mailMessage?.id || !message.trim()) showToast("Escreva uma resposta antes de enviar.");
+            return;
+        }
+        mailReplyDraft = message;
+        const thread = mailMessage;
+        const messageId = thread.id;
+        mailSubmitting = true;
+        mailStatus = "Enviando resposta…";
+        renderMail();
+        try {
+            const request = buildMailReplyRequest(messageId, message);
+            const response = await fetch(request.url, request.options);
+            if (!response.ok) throw new Error(`O correio respondeu com HTTP ${response.status}.`);
+            const finalUrl = new URL(response.url || request.url, location.origin);
+            if (finalUrl.origin !== location.origin) {
+                throw new Error("O DigiPets redirecionou o envio para outra origem.");
+            }
+            if (!response.redirected) {
+                const parsed = new DOMParser().parseFromString(await readSiteHtml(response), "text/html");
+                const notice = parsed.querySelector(".alert-danger, .text-danger, [role='alert']")?.textContent?.trim();
+                if (notice) throw new Error(notice);
+            }
+            if (mailMessage === thread) mailStatus = "Atualizando conversa…";
+            const updatedMessages = await fetchMailThread(messageId);
+            thread.messages = updatedMessages;
+            if (mailMessage === thread) {
+                mailReplyDraft = "";
+                mailStatus = "";
+            }
+            const latest = updatedMessages[updatedMessages.length - 1];
+            const entry = mailEntries.find((item) => item.id === messageId);
+            if (entry) {
+                entry.sender = latest.sender;
+                entry.timestamp = latest.timestamp;
+                entry.preview = latest.text.replace(/\s+/g, " ").slice(0, 240);
+                entry.summary = `${entry.sender} ${entry.timestamp} ${entry.preview}`.trim();
+            }
+        } catch (error) {
+            console.error("[QOL - Digipets] Não foi possível enviar ou atualizar a conversa.", error);
+            if (mailMessage === thread) {
+                const detail = error.message || "Falha ao responder.";
+                mailStatus = detail.includes("Confira a conversa antes de reenviar")
+                    ? detail
+                    : `${detail} Confira a conversa antes de reenviar.`;
+            }
+        } finally {
+            mailSubmitting = false;
+            if (mailMessage === thread && mailView === "read" && modalView === "mail") renderMail();
+        }
+    }
+
+    function renderShopInfo([label, value, note = "", wide = false]) {
+        if (!value) return "";
+        return `<div class="shop-info${wide ? " wide" : ""}"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${note ? `<small>${escapeHtml(note)}</small>` : ""}</dd></div>`;
+    }
+
+    function renderShopDetailsPanel(product) {
+        const details = product.details;
+        const stats = [["HP", details.hp, "#ffd2a5"], ["ATK", details.atk, "#ff8989"], ["SPD", details.spd, "#e7a6ed"], ["DEF", details.def, "#77baff"]]
+            .filter(([, value]) => value);
+        const infos = [
+            ["Espécie", details.species !== details.name ? details.species : ""],
+            ["Nível", details.level],
+            ["Atributo", details.attribute],
+            ["Elemento", details.element],
+            ["Família", details.family],
+            ["Forma", details.form],
+            ["Domados", details.domados],
+            ["MP", details.sp],
+            ["Amizade", details.friendship, "", true],
+            ["Atitude", details.attitude, details.attitudeEffect, true],
+            ["Equipamento", details.equip, "", true]
+        ];
+        return `
+            <header class="shop-details-head">
+                <div>
+                    <strong class="shop-details-title">${escapeHtml(details.name || product.name)}</strong>
+                    ${product.tierName ? `<span class="shop-details-rank">${product.tier ? `<img src="${escapeHtml(product.tier)}" alt="" width="16" height="16"> ` : ""}${escapeHtml(product.tierName)}</span>` : ""}
+                </div>
+                <button class="gray shop-details-close" type="button" data-action="shop-details-close">Fechar</button>
+            </header>
+            ${details.bp ? `<div class="shop-details-bp"><span>Battle Power</span><strong>${escapeHtml(details.bp)}</strong></div>` : ""}
+            ${stats.length ? `<div class="shop-details-stats">${stats.map(([label, value, color]) => `<div class="shop-stat" style="--stat-color:${color}"><span>${label}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>` : ""}
+            <dl class="shop-details-grid">${infos.map(renderShopInfo).join("")}</dl>
+        `;
+    }
+
+    function hideShopDetails() {
+        if (shopDetailsLayer.hidden) return;
+        const wasSheet = shopDetailsLayer.dataset.mode === "sheet";
+        shopDetailsLayer.hidden = true;
+        shopDetailsPanel.replaceChildren();
+        shopDetailsId = "";
+        if (wasSheet && shopDetailsTrigger?.isConnected) shopDetailsTrigger.focus();
+        shopDetailsTrigger = null;
+    }
+
+    function showShopDetails(product, mode) {
+        shopDetailsId = product.id;
+        shopDetailsLayer.dataset.mode = mode;
+        shopDetailsPanel.removeAttribute("style");
+        shopDetailsPanel.innerHTML = renderShopDetailsPanel(product);
+        shopDetailsLayer.hidden = false;
+    }
+
+    function positionShopDetailsHover(card) {
+        const rect = card.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = shopDetailsPanel;
+        const gap = 8;
+        let left = rect.right + gap;
+        if (left + width > window.innerWidth - gap) left = rect.left - width - gap;
+        left = Math.min(Math.max(gap, left), window.innerWidth - width - gap);
+        const top = Math.min(Math.max(gap, rect.top), window.innerHeight - height - gap);
+        shopDetailsPanel.style.left = `${left}px`;
+        shopDetailsPanel.style.top = `${top}px`;
+    }
+
     function renderShop() {
+        if (shopDetailsLayer.dataset.mode === "hover") hideShopDetails();
         const query = featureSearch.trim().toLocaleLowerCase("pt-BR");
         const products = shopProducts.filter((item) => item.name.toLocaleLowerCase("pt-BR").includes(query));
         modalContent.innerHTML = `
@@ -2565,7 +3699,7 @@
                 <button class="gray" type="button" data-action="shop-refresh" ${featureBusy ? "disabled" : ""}>↻ Atualizar</button>
             </div>
             <div class="shop-status" role="status">${escapeHtml(featureStatus)}</div>
-            <div class="shop-grid">${products.map((item) => `<article class="shop-card">
+            <div class="shop-grid">${products.map((item) => `<article class="shop-card"${item.details ? ` data-shop-details="${escapeHtml(item.id)}"` : ""}>
                 ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : '<div class="modal-empty">Imagem indisponível</div>'}
                 <div class="shop-name">${escapeHtml(item.name)}</div>
                 ${item.tier ? `<div class="shop-rank"><img src="${escapeHtml(item.tier)}" alt=""><span>${escapeHtml(item.tierName || "Rank")}</span></div>` : '<div class="shop-rank"> </div>'}
@@ -2575,6 +3709,7 @@
                     <button class="gray" type="button" data-action="shop-vote" data-vote="dislike" data-id="${escapeHtml(item.id)}" ${shopVotesPending.has(item.id) ? "disabled" : ""}>👎 ${escapeHtml(item.dislikes)}</button>
                 </div>
                 <button class="green" type="button" data-action="shop-buy" data-id="${escapeHtml(item.id)}" ${featureBusy ? "disabled" : ""}>Comprar</button>
+                ${item.details ? `<button class="gray shop-details-toggle" type="button" data-action="shop-details" data-id="${escapeHtml(item.id)}">ℹ️ Detalhes</button>` : ""}
             </article>`).join("") || `<div class="modal-empty">${featureBusy ? "Carregando produtos..." : "Nenhum produto encontrado nesta página."}</div>`}</div>
             <footer class="shop-pager"><button class="gray" type="button" data-action="shop-prev" ${state.shopPage <= 1 || featureBusy ? "disabled" : ""}>← Anterior</button><span>Página ${state.shopPage} de ${shopTotalPages}</span><button class="gray" type="button" data-action="shop-next" ${state.shopPage >= shopTotalPages || featureBusy ? "disabled" : ""}>Próxima →</button></footer>
             <div class="shop-confirm" ${shopConfirmProduct ? "" : "hidden"}>
@@ -2657,6 +3792,8 @@
                 <button class="home-link" type="button" data-action="view-shop"><span><strong>🛒 Loja Black Trader</strong><small>Pesquisar produtos e comprar com confirma\u00e7ão</small></span><b>›</b></button>
                 <button class="home-link" type="button" data-action="view-fashion"><span><strong>👕 Trocar Costume</strong><small>Escolher roupa e guardar favoritos</small></span><b>›</b></button>
                 <button class="home-link" type="button" data-action="view-party"><span><strong>👥 Editar Party</strong><small>Trocar membros, remover Digimons e ativar forma\u00e7ão</small></span><b>›</b></button>
+                <button class="home-link" type="button" data-action="view-bag"><span><strong>🎒 Mochila</strong><small>Pesquisar, favoritar, usar ou excluir itens sem sair da página</small></span><b>›</b></button>
+                <button class="home-link" type="button" data-action="view-mail"><span><strong>✉️ Correio</strong><small>Ler e enviar mensagens nesta janela</small></span><b>›</b></button>
                 <button class="home-link" type="button" data-action="view-settings"><span><strong>⚙️ Configura\u00e7ões</strong><small>Skin do countdown, sincroniza\u00e7ão e popups</small></span><b>›</b></button>
             </div>
         `;
@@ -2991,11 +4128,15 @@
     }
 
     function render() {
+        if (modalView !== "shop") hideShopDetails();
+        if (modalView !== "bag") modalContent.classList.remove("bag-details-open");
         featureModal.classList.toggle("open", Boolean(modalView));
         if (modalView) {
             modalTitle.textContent = modalView === "shop"
                 ? "🛒 Black Trader"
                 : modalView === "fashion" ? "👕 Trocar Costume"
+                    : modalView === "bag" ? "🎒 Mochila"
+                        : modalView === "mail" ? "✉️ Correio"
                     : partySelection ? `👥 Trocar Digimon · Party ${String.fromCharCode(64 + partySelection.party)}`
                         : "👥 Editor de Party";
             const wasExpanded = panel.classList.contains("expanded");
@@ -3003,6 +4144,8 @@
             if (wasExpanded && panel.classList.contains("open")) requestAnimationFrame(positionPanelNearLauncher);
             if (modalView === "shop") renderShop();
             else if (modalView === "fashion") renderFashion();
+            else if (modalView === "bag") renderBag();
+            else if (modalView === "mail") renderMail();
             else if (modalView === "party") renderParty();
             updateViewportMetrics();
             return;
@@ -3690,6 +4833,84 @@
         else if (action === "party-choose" && partySelection) void changeParty("mudar", partySelection.party, partySelection.slot, target.dataset.digimon);
         else if (action === "party-select") void changeParty("select", Number(target.dataset.party));
         else if (action === "party-remove") void changeParty("remover", Number(target.dataset.party), Number(target.dataset.slot));
+        else if (action === "view-bag") {
+            bagSearch = "";
+            bagCategory = "all";
+            bagSort = "recent";
+            bagStatus = "";
+            bagDetails = null;
+            bagDeleteConfirm = false;
+            bagSelectedIds.clear();
+            openFeatureModal("bag");
+            void loadBag();
+        }
+        else if (action === "bag-refresh") void loadBag();
+        else if (action === "bag-category") {
+            const category = String(target.dataset.category || "");
+            if (BAG_CATEGORY_FILTERS.some(([value]) => value === category)) {
+                bagCategory = category;
+                renderBag();
+            }
+        }
+        else if (action === "bag-details") void openBagDetails(String(target.dataset.itemId || ""));
+        else if (action === "bag-detail-close") closeBagDetails();
+        else if (action === "bag-favorite") {
+            const item = bagItems.find((entry) => entry.id === target.dataset.itemId);
+            if (item) {
+                const saved = toggleSavedArray("favoriteItems", item.favoriteKey);
+                bagStatus = saved
+                    ? (state.favoriteItems.includes(item.favoriteKey) ? "Item adicionado aos favoritos." : "Item removido dos favoritos.")
+                    : "Não foi possível salvar este favorito.";
+                renderBagResults();
+            }
+        }
+        else if (action === "bag-delete") { bagDeleteConfirm = true; render(); }
+        else if (action === "bag-delete-cancel") { bagDeleteConfirm = false; render(); }
+        else if (action === "bag-delete-confirm") void deleteSelectedBagItems();
+        else if (action === "bag-use") void useBagItem(String(target.dataset.itemId || ""));
+        else if (action === "bag-equip") void equipBagItem(String(target.dataset.itemId || ""));
+        else if (action === "view-mail") {
+            mailSearch = "";
+            mailStatus = "";
+            mailView = "list";
+            mailMessage = null;
+            mailReplyDraft = "";
+            openFeatureModal("mail");
+            void loadMail();
+        }
+        else if (action === "mail-refresh") void loadMail();
+        else if (action === "mail-compose") { mailView = "compose"; mailStatus = ""; render(); }
+        else if (action === "mail-back") {
+            mailView = "list";
+            mailMessage = null;
+            mailReplyDraft = "";
+            mailStatus = "";
+            render();
+            void loadMail();
+        }
+        else if (action === "mail-read") void openMailMessage(String(target.dataset.messageId || ""));
+        else if (action === "mail-send") {
+            event.preventDefault();
+            void sendMailMessage();
+        } else if (action === "mail-reply-send") {
+            event.preventDefault();
+            void sendMailReply();
+        } else if (action === "mail-sticker") {
+            const sticker = String(target.dataset.sticker || "");
+            if (MAIL_STICKERS.includes(sticker)) {
+                const textarea = modalContent.querySelector("#mail-reply-message");
+                if (textarea) {
+                    const start = textarea.selectionStart ?? textarea.value.length;
+                    const end = textarea.selectionEnd ?? textarea.value.length;
+                    const insertion = ` :${sticker}: `;
+                    textarea.value = `${textarea.value.slice(0, start)}${insertion}${textarea.value.slice(end)}`;
+                    textarea.focus();
+                    const caret = start + insertion.length;
+                    textarea.setSelectionRange(caret, caret);
+                    mailReplyDraft = textarea.value;
+                }
+            }
+        }
         else if (action === "view-shop") { featureSearch = ""; featureStatus = ""; shopProducts = []; shopConfirmProduct = null; openFeatureModal("shop"); void loadShop(); }
         else if (action === "shop-tab") {
             if (["1", "2"].includes(target.dataset.type) && state.shopType !== target.dataset.type) {
@@ -3707,7 +4928,15 @@
             shopConfirmProduct = null;
             saveState();
             void loadShop();
-        } else if (action === "shop-buy") {
+        } else if (action === "shop-details") {
+            const product = shopProducts.find((item) => item.id === target.dataset.id);
+            if (product?.details) {
+                shopDetailsTrigger = target;
+                showShopDetails(product, "sheet");
+                shopDetailsPanel.querySelector(".shop-details-close")?.focus();
+            }
+        } else if (action === "shop-details-close") hideShopDetails();
+        else if (action === "shop-buy") {
             shopConfirmProduct = shopProducts.find((item) => item.id === target.dataset.id) || null;
             if (shopConfirmProduct) render();
         } else if (action === "shop-cancel") { shopConfirmProduct = null; render(); }
@@ -3775,6 +5004,24 @@
     });
 
     shadow.addEventListener("input", (event) => {
+        if (event.target.id === "bag-search") {
+            bagSearch = event.target.value;
+            renderBagResults();
+            return;
+        }
+        if (event.target.id === "mail-reply-message") {
+            mailReplyDraft = event.target.value;
+            return;
+        }
+        if (event.target.id === "mail-search") {
+            mailSearch = event.target.value;
+            const position = event.target.selectionStart;
+            renderMail();
+            const refreshed = modalContent.querySelector("#mail-search");
+            refreshed?.focus();
+            if (refreshed && position !== null) refreshed.setSelectionRange(position, position);
+            return;
+        }
         if (event.target.id === "feature-search") {
             const input = event.target;
             const position = input.selectionStart;
@@ -3794,9 +5041,29 @@
         search.focus();
         search.setSelectionRange(position, position);
     });
+    shadow.addEventListener("submit", (event) => {
+        if (event.target.id === "mail-reply") {
+            event.preventDefault();
+            void sendMailReply();
+            return;
+        }
+        if (event.target.id !== "mail-compose") return;
+        event.preventDefault();
+        void sendMailMessage();
+    });
 
     shadow.addEventListener("change", (event) => {
-        if (event.target.id === "shop-filter") {
+        if (event.target.matches('[data-action="bag-select"]')) {
+            const id = String(event.target.dataset.itemId || "");
+            if (/^\d+$/.test(id)) {
+                if (event.target.checked) bagSelectedIds.add(id);
+                else bagSelectedIds.delete(id);
+                renderBagResults();
+            }
+        } else if (event.target.id === "bag-sort") {
+            bagSort = ["recent", "name", "quantity"].includes(event.target.value) ? event.target.value : "recent";
+            renderBagResults();
+        } else if (event.target.id === "shop-filter") {
             state.shopFilter = event.target.value || "maiorpreco";
             state.shopPage = 1;
             shopConfirmProduct = null;
@@ -3822,7 +5089,35 @@
             render();
         }
     });
+    const isShopDetailsSheetOpen = () => !shopDetailsLayer.hidden && shopDetailsLayer.dataset.mode === "sheet";
+    modalContent.addEventListener("mouseover", (event) => {
+        if (!hoverDetailsQuery.matches || isShopDetailsSheetOpen()) return;
+        const card = event.target.closest?.(".shop-card[data-shop-details]");
+        if (!card) {
+            if (!shopDetailsLayer.hidden) hideShopDetails();
+            return;
+        }
+        if (card.dataset.shopDetails === shopDetailsId) return;
+        const product = shopProducts.find((item) => item.id === card.dataset.shopDetails);
+        if (!product?.details) return;
+        showShopDetails(product, "hover");
+        positionShopDetailsHover(card);
+    });
+    modalContent.addEventListener("mouseleave", () => {
+        if (shopDetailsLayer.dataset.mode === "hover") hideShopDetails();
+    });
+    const dismissHoverDetails = () => {
+        if (shopDetailsLayer.dataset.mode === "hover") hideShopDetails();
+    };
+    shadow.addEventListener("scroll", dismissHoverDetails, { capture: true, passive: true });
+    window.addEventListener("scroll", dismissHoverDetails, { capture: true, passive: true });
+    window.addEventListener("resize", dismissHoverDetails);
     shadow.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !shopDetailsLayer.hidden) {
+            hideShopDetails();
+            return;
+        }
+        if (modalView === "bag" && handleBagDetailKeydown(event)) return;
         if (event.key === "Escape" && modalView) {
             modalView = "";
             render();
