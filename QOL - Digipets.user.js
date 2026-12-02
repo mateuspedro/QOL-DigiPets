@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         QOL - Digipets
 // @namespace    https://digipets.net/
-// @version      1.3.21
-// @description  Navegação QOL para DigiPets: bosses, mochila, correio, DigiFarm, loja, costumes, party e contadores.
+// @version      1.4.7
+// @description  Navegação QOL para DigiPets: bosses, mochila, mensagens, DigiFarm, loja, costumes, party e contadores.
 // @author       Kizano
 // @match        https://digipets.net/*
 // @run-at       document-idle
@@ -25,7 +25,7 @@
     if (document.getElementById(HOST_ID)) return;
 
     const STORE_KEY = "qolDigipets.state.v1";
-    const CURRENT_VERSION = "1.3.21";
+    const CURRENT_VERSION = "1.4.7";
     const UPDATE_CHECK_KEY = "qolDigipets.updateCheck.v1";
     const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
     const UPDATE_CHECK_TIMEOUT = 8000;
@@ -149,7 +149,37 @@
         ["158", "451", "450,451"],
         ["159", "454", "452,453,454"],
         ["160", "457", "455,456,457"],
-        ["161", "458", "458"]
+        ["161", "458", "458"],
+        ["169", "1851", "1849,1850,1851"],
+        ["170", "1854", "1852,1853,1854"],
+        ["171", "1857", "1855,1856,1857"],
+        ["172", "1860", "1858,1859,1860"],
+        ["173", "1863", "1861,1862,1863"],
+        ["174", "1866", "1864,1865,1866"],
+        ["175", "1869", "1867,1868,1869"],
+        ["176", "1872", "1870,1871,1872"],
+        ["177", "1875", "1873,1874,1875"],
+        ["178", "1878", "1876,1877,1878"],
+        ["180", "1881", "1879,1880,1881"],
+        ["181", "1884", "1882,1883,1884"],
+        ["182", "1887", "1885,1886,1887"],
+        ["183", "1890", "1888,1889,1890"],
+        ["184", "1893", "1891,1892,1893"],
+        ["185", "1894", "1894"],
+        ["186", "1897", "1895,1896,1897"],
+        ["187", "1900", "1898,1899,1900"],
+        ["188", "1903", "1901,1902,1903"],
+        ["189", "1906", "1904,1905,1906"],
+        ["190", "1909", "1907,1908,1909"],
+        ["191", "1912", "1910,1911,1912"],
+        ["192", "1914", "1913,1914"],
+        ["193", "1917", "1915,1916,1917"],
+        ["194", "1920", "1918,1919,1920"],
+        ["195", "1923", "1921,1922,1923"],
+        ["196", "1926", "1924,1925,1926"],
+        ["197", "1929", "1927,1928,1929"],
+        ["198", "1930", "1930"],
+        ["199", "1932", "1932"]
     ];
     const BUILT_IN_STAGE_DETAILS = [
         ["13", "Pagumon", 5, 413, 1, true],
@@ -273,13 +303,110 @@
         ["451", "Cherubimon (Evil)", 84, 14255, 158, true],
         ["454", "Dynasmon", 81, 13379, 159, true],
         ["457", "Lucemon Shadowlord Mode", 100, 23491, 160, true],
-        ["458", "Lucemon Larva", 85, 17034, 161, true]
+        ["458", "Lucemon Larva", 85, 17034, 161, true],
+        ["1849", "Muchomon", 0, 0, 169, false, ["2 Axe", "2 Pickaxe"]],
+        ["1850", "Diatrymon · RedVegiemon", 0, 0, 169, false, ["2 Axe", "2 Pickaxe"]],
+        ["1851", "Kokatorimon", 0, 0, 169, true, []],
+        ["1852", "Dokunemon · Kunemon", 0, 0, 170, false, ["2 Axe", "2 Pickaxe"]],
+        ["1853", "Vegiemon · Kiwimon", 0, 0, 170, false, ["2 Axe", "2 Pickaxe"]],
+        ["1854", "Flymon", 0, 0, 170, true, []],
+        ["1855", "DemiMeramon · Boarmon", 0, 0, 171, false, ["2 Axe", "2 Pickaxe"]],
+        ["1856", "Salamandermon · Flarerizamon · Lynxmon", 0, 0, 171, false, ["2 Axe", "2 Pickaxe"]],
+        ["1857", "Meramon", 0, 0, 171, true, []],
+        ["1858", "KaratsukiNumemon · Numemon", 0, 0, 172, false, ["2 Axe", "2 Pickaxe"]],
+        ["1859", "Kuwagamon · Woodmon", 0, 0, 172, false, ["2 Axe", "2 Pickaxe"]],
+        ["1860", "Drimogemon", 0, 0, 172, true, []],
+        ["1861", "Centarumon · Drimogemon · Mikemon", 0, 0, 173, false, ["2 Axe", "2 Pickaxe"]],
+        ["1862", "Kabuterimon · Dokugumon · Kogamon", 0, 0, 173, false, ["2 Axe", "2 Pickaxe"]],
+        ["1863", "Digmon", 0, 0, 173, true, []],
+        ["1864", "Shellmon · Tortomon · Coelamon", 0, 0, 174, false, ["2 Axe", "2 Pickaxe"]],
+        ["1865", "Leomon · Elecmon", 0, 0, 174, false, ["2 Axe", "2 Pickaxe"]],
+        ["1866", "BlackGarurumon", 0, 0, 174, true, []],
+        ["1867", "Nanimon · BomberNanimon", 0, 0, 175, false, ["2 Axe", "2 Pickaxe"]],
+        ["1868", "Kenkimon · Pandamon · Waspmon", 0, 0, 175, false, ["2 Axe", "2 Pickaxe"]],
+        ["1869", "Citramon", 0, 0, 175, true, []],
+        ["1870", "Devidramon · DarkLizardmon", 0, 0, 176, false, ["2 Axe", "2 Pickaxe"]],
+        ["1871", "Musyamon · Saberdramon · Bakemon", 0, 0, 176, false, ["2 Axe", "2 Pickaxe"]],
+        ["1872", "Chrysalimon", 0, 0, 176, true, []],
+        ["1873", "Togemon · MegaKabuterimon (Blue) · Ponchomon", 0, 0, 177, false, ["2 Axe", "2 Pickaxe"]],
+        ["1874", "Petaldramon · Triceramon · Etemon", 0, 0, 177, false, ["2 Axe", "2 Pickaxe"]],
+        ["1875", "Monzaemon", 0, 0, 177, true, []],
+        ["1876", "Vilemon · Soulmon · Devidramon", 0, 0, 178, false, ["2 Axe", "2 Pickaxe"]],
+        ["1877", "ShogunGekomon · Zudomon", 0, 0, 178, false, ["2 Axe", "2 Pickaxe"]],
+        ["1878", "Mistymon", 0, 0, 178, true, []],
+        ["1879", "Parrotmon · Garudamon", 0, 0, 180, false, ["2 Axe", "2 Pickaxe"]],
+        ["1880", "Karatenmon · Garudamon", 0, 0, 180, false, ["2 Axe", "2 Pickaxe"]],
+        ["1881", "Merukimon", 0, 0, 180, true, []],
+        ["1882", "Zudomon · MarineDevimon", 0, 0, 181, false, ["2 Axe", "2 Pickaxe"]],
+        ["1883", "MasterTyrannomon · Triceramon", 0, 0, 181, false, ["2 Axe", "2 Pickaxe"]],
+        ["1884", "BanchoStingmon", 0, 0, 181, true, []],
+        ["1885", "MegaKabuterimon (Red) · MegaKabuterimon (Blue)", 0, 0, 182, false, ["2 Axe", "2 Pickaxe"]],
+        ["1886", "Mummymon · MetalPhantomon · Asuramon", 0, 0, 182, false, ["2 Axe", "2 Pickaxe"]],
+        ["1887", "Devitamamon", 0, 0, 182, true, []],
+        ["1888", "Mammothmon · Blossomon", 0, 0, 183, false, ["2 Axe", "2 Pickaxe"]],
+        ["1889", "BigMamemon · WaruMonzaemon · MetalMamemon", 0, 0, 183, false, ["2 Axe", "2 Pickaxe"]],
+        ["1890", "Boltmon", 0, 0, 183, true, []],
+        ["1891", "Meteormon · BanchoGolemon", 0, 0, 184, false, ["2 Axe", "2 Pickaxe"]],
+        ["1892", "Okuwamon · Cannondramon", 0, 0, 184, false, ["2 Axe", "2 Pickaxe"]],
+        ["1893", "SaberLeomon", 0, 0, 184, true, ["1 Bancho Transistor (Piece)"]],
+        ["1894", "Merukimon", 0, 0, 185, true, ["1 Burst Transistor (Piece)", "1 Gem Box"]],
+        ["1895", "Gizumon-PT", 0, 0, 186, false, ["2 Axe", "2 Pickaxe"]],
+        ["1896", "Gizumon-AT", 0, 0, 186, false, ["2 Axe", "2 Pickaxe"]],
+        ["1897", "Gizumon-XT", 0, 0, 186, true, []],
+        ["1898", "BioThunderbirdmon · BioStegomon · BioQuetzalmon", 0, 0, 187, false, ["2 Axe", "2 Pickaxe"]],
+        ["1899", "Gizumon-XT", 0, 0, 187, false, ["2 Axe", "2 Pickaxe"]],
+        ["1900", "Bacchusmon", 0, 0, 187, true, []],
+        ["1901", "Cerberumon · Pumpkinmon", 0, 0, 188, false, ["2 Axe", "2 Pickaxe"]],
+        ["1902", "Gizumon-XT · Vulcanusmon", 0, 0, 188, false, ["2 Axe", "2 Pickaxe"]],
+        ["1903", "BioLotusmon", 0, 0, 188, true, []],
+        ["1904", "Gizumon-XT", 0, 0, 189, false, ["2 Axe", "2 Pickaxe"]],
+        ["1905", "BanchoLillymon · Ornismon · Valkyrimon", 0, 0, 189, false, ["2 Axe", "2 Pickaxe"]],
+        ["1906", "BioSpinomon", 0, 0, 189, true, []],
+        ["1907", "Gizumon-XT", 0, 0, 190, false, ["2 Axe", "2 Pickaxe"]],
+        ["1908", "AncientBeetlemon · D-Reaper ADR-05 · Kuzuhamon", 0, 0, 190, false, ["2 Axe", "2 Pickaxe"]],
+        ["1909", "BioDarkdramon", 0, 0, 190, true, []],
+        ["1910", "SaberLeomon · MirageGaogamon · Regulumon", 0, 0, 191, false, ["2 Axe", "2 Pickaxe"]],
+        ["1911", "SkullMammothmon · Marsmon · Sakuyamon", 0, 0, 191, false, ["2 Axe", "2 Pickaxe"]],
+        ["1912", "ShineGreymon Ruin Mode", 0, 0, 191, true, []],
+        ["1913", "Belphemon Sleep Mode", 0, 0, 192, true, []],
+        ["1914", "Belphemon Rage Mode", 0, 0, 192, true, ["1 Burst Transistor (Piece)", "1 Gem Box"]],
+        ["1915", "Knightmon", 0, 0, 193, false, ["2 Axe", "2 Pickaxe"]],
+        ["1916", "KingChessmon · Justimon · MetalEtemon", 0, 0, 193, false, ["2 Axe", "2 Pickaxe"]],
+        ["1917", "Craniamon", 0, 0, 193, true, []],
+        ["1918", "Magnadramon · RhinoKabuterimon · Titamon", 0, 0, 194, false, ["2 Axe", "2 Pickaxe"]],
+        ["1919", "QueenChessmon · Babamon · Fujinmon", 0, 0, 194, false, ["2 Axe", "2 Pickaxe"]],
+        ["1920", "Gallantmon", 0, 0, 194, true, []],
+        ["1921", "Anubismon · Suijinmon · Boltmon", 0, 0, 195, false, ["2 Axe", "2 Pickaxe"]],
+        ["1922", "JumboGamemon · Hououmon · Lampmon", 0, 0, 195, false, ["2 Axe", "2 Pickaxe"]],
+        ["1923", "Crusadermon", 0, 0, 195, true, []],
+        ["1924", "Pharaohmon · Eaglemon · Gryphonmon", 0, 0, 196, false, ["2 Axe", "2 Pickaxe"]],
+        ["1925", "VenomMyotismon · GranKuwagamon · Raijinmon", 0, 0, 196, false, ["2 Axe", "2 Pickaxe"]],
+        ["1926", "Leopardmon", 0, 0, 196, true, []],
+        ["1927", "PrinceMamemon · RustTyranomon · Zanbamon", 0, 0, 197, false, ["2 Axe", "2 Pickaxe"]],
+        ["1928", "Regulumon · Spinomon · Ghoulmon", 0, 0, 197, false, ["2 Axe", "2 Pickaxe"]],
+        ["1929", "Craniamon", 0, 0, 197, true, []],
+        ["1930", "Omnimon", 0, 0, 198, true, ["1 Burst Transistor (Piece)", "1 Gem Box"]],
+        ["1932", "Yggdrasill", 0, 0, 199, true, ["1 Gem Box", "1 Marcus Costume (Piece)", "1 Ruin Transistor (Piece)"]]
     ];
     const BUILT_IN_STAGE_DETAILS_BY_ID = new Map(
-        BUILT_IN_STAGE_DETAILS.map(([stage, name, level, bp, episode, isBoss]) => [
-            stage, { stage, name, level, bp, episode, isBoss }
+        BUILT_IN_STAGE_DETAILS.map(([stage, name, level, bp, episode, isBoss, drops]) => [
+            stage, { stage, name, level, bp, episode, isBoss, drops: parseBuiltInDrops(drops) }
         ])
     );
+    const NEW_BOSS_EPISODE_MIN = 169;
+    function isNewBossStage(stage) {
+        return Number(BUILT_IN_STAGE_DETAILS_BY_ID.get(String(stage))?.episode) >= NEW_BOSS_EPISODE_MIN;
+    }
+    function bossListRank(stage) {
+        if (state.favoriteBosses.includes(String(stage))) return 0;
+        return isNewBossStage(stage) ? 2 : 1;
+    }
+    function parseBuiltInDrops(entries = []) {
+        return entries.map((entry) => {
+            const [, count, name] = /^(\d+) (.+)$/.exec(entry);
+            return { count: Number(count), name };
+        });
+    }
     const EPISODE_IDS = BUILT_IN_EPISODES.map(([episode]) => Number(episode));
     const DIGITAMA_STAGE_IDS = new Set(["143", "144", "145", "146", "381"]);
     const BOSS_CATALOG = [
@@ -342,9 +469,25 @@
         ["444", "9067", "60", "ShadowSeraphimon", "ShadowSeraphimon.gif"], ["447", "9523", "60", "Velgemon", "Velgemon57279.gif"],
         ["449", "11081", "60", "Cherubimon (Evil)", "Cherubimon (Evil).gif"], ["451", "12270", "90", "Cherubimon (Evil)", "Cherubimon (Evil).gif"],
         ["454", "13217", "60", "Dynasmon", "Dynasmon.gif"], ["457", "13176", "90", "Lucemon Shadowlord Mode", "Lucemon Shadowlord Mode.gif"],
-        ["458", "15694", "180", "Lucemon Larva", "Lucemon Larva.gif"]
+        ["458", "15694", "180", "Lucemon Larva", "Lucemon Larva.gif"],
+                ["1851", "", null, "Kokatorimon", ""], ["1854", "", null, "Flymon", ""],
+                ["1857", "", null, "Meramon", ""], ["1860", "", null, "Drimogemon", ""],
+                ["1863", "", null, "Digmon", ""], ["1866", "", null, "BlackGarurumon", ""],
+                ["1869", "", null, "Citramon", ""], ["1872", "", null, "Chrysalimon", ""],
+                ["1875", "", null, "Monzaemon", ""], ["1878", "", null, "Mistymon", ""],
+                ["1881", "", null, "Merukimon", ""], ["1884", "", null, "BanchoStingmon", ""],
+                ["1887", "", null, "Devitamamon", ""], ["1890", "", null, "Boltmon", ""],
+                ["1893", "", null, "SaberLeomon", ""], ["1894", "", null, "Merukimon", ""],
+                ["1897", "", null, "Gizumon-XT", ""], ["1900", "", null, "Bacchusmon", ""],
+                ["1903", "", null, "BioLotusmon", ""], ["1906", "", null, "BioSpinomon", ""],
+                ["1909", "", null, "BioDarkdramon", ""], ["1912", "", null, "ShineGreymon Ruin Mode", ""],
+                ["1913", "", null, "Belphemon Sleep Mode", ""], ["1914", "", null, "Belphemon Rage Mode", ""],
+                ["1917", "", null, "Craniamon", ""], ["1920", "", null, "Gallantmon", ""],
+                ["1923", "", null, "Crusadermon", ""], ["1926", "", null, "Leopardmon", ""],
+                ["1929", "", null, "Craniamon", ""], ["1930", "", null, "Omnimon", ""],
+                ["1932", "", null, "Yggdrasill", ""]
     ].map(([stage, bp, cooldown, name, image], index) => ({
-        stage, bp, cooldown, name, imageUrl: `/recursos/img/digimons/${image}`, order: index + 1
+                stage, bp, cooldown, name, imageUrl: image ? `/recursos/img/digimons/${image}` : "", order: index + 1
     })).sort((left, right) => Number(left.stage) - Number(right.stage));
     const SYNC_BATCH_SIZE = 20;
     const SYNC_REQUEST_GAP = 1500;
@@ -459,13 +602,14 @@
         maisrecentes: "Mais recentes",
         maisantigos: "Mais antigos",
         produtoaz: "Produto A-Z",
-        produtoza: "Produto Z-A"
+        produtoza: "Produto Z-A",
+        tierasc: "Tier crescente",
+        tierdesc: "Tier decrescente"
     });
-    let shopFilters = Object.entries(SHOP_FILTER_LABELS)
-        .map(([value, label]) => ({ value, label }));
     let shopTotalPages = 1;
     let shopConfirmProduct = null;
     const shopVotesPending = new Set();
+    let shopPurchasePending = false;
     let fashionOutfits = [];
     let fashionActiveRoleId = "";
     let fashionActiveSrc = "";
@@ -730,6 +874,7 @@
                 bp: Number(previous.bp) || details?.bp || 0,
                 episode: details?.episode || Number(previous.episode) || episode,
                 isBoss: Boolean(previous.isBoss || details?.isBoss || bossStages.has(stage)),
+                drops: Array.isArray(previous.drops) ? previous.drops : (details?.drops ?? null),
                 available: Boolean(previous.available),
                 remainingKnown: Boolean(previous.remainingKnown),
                 remainingSeconds,
@@ -739,7 +884,8 @@
             if (!state.stages[stage]
                 || ["name", "level", "bp", "episode", "isBoss", "available", "remainingKnown",
                     "remainingSeconds", "expiresAt", "checkedAt"]
-                    .some((key) => state.stages[stage][key] !== next[key])) {
+                    .some((key) => state.stages[stage][key] !== next[key])
+                || JSON.stringify(state.stages[stage].drops ?? null) !== JSON.stringify(next.drops)) {
                 changed = true;
             }
             state.stages[stage] = next;
@@ -789,6 +935,12 @@
             .header strong { flex: 1; font-size: 14px; }
             .update-notice { position: relative; display: inline-flex; min-width: 40px; min-height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; padding: 6px 9px; border: 1px solid #ffe083; border-radius: 9px; background: linear-gradient(135deg,#785315,#a94632); color: #fff3bd; font: 700 11px/1.2 Arial,sans-serif; text-align: center; text-decoration: none; box-shadow: 0 3px 9px #020b1a66,0 0 10px #ffc14c55; }
             .update-notice[hidden] { display: none; }
+            .header .patch-notes-btn { min-height: 34px; padding: 6px 9px; font-size: 11px; white-space: nowrap; }
+            .patch-notes-section + .patch-notes-section { margin-top: 14px; }
+            .patch-notes-section h3 { margin: 0 0 6px; color: #ffe083; font-size: 13px; }
+            .patch-notes-section ul { margin: 0; padding-left: 18px; color: #effaff; font-size: 12px; line-height: 1.5; }
+            .patch-notes-section li + li { margin-top: 4px; }
+            .patch-notes-section small { color: #9bbbd0; font-weight: 400; }
             .update-notice:hover { filter: brightness(1.13); }
             .update-icon { font-size: 16px; line-height: 1; }
             .update-badge { position: absolute; top: -6px; right: -6px; padding: 2px 5px; border: 1px solid #142744; border-radius: 999px; background: #e85d72; color: white; font-size: 9px; }
@@ -835,6 +987,7 @@
             .feature-copy { display: grid; gap: 4px; min-width: 0; }
             .feature-copy strong { overflow: hidden; color: #21384e; text-overflow: ellipsis; white-space: nowrap; }
             .feature-copy small { color: #718394; font-size: 10px; }
+            .stage-drops { display: block; margin-top: 3px; line-height: 1.35; white-space: normal; }
             .feature-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
             .feature-actions button { padding: 6px 8px; }
             .farm-form { display: grid; gap: 11px; }
@@ -987,9 +1140,9 @@
             .shop-confirm-card h3 { margin: 0 0 12px; color: #77eaff; }
             .shop-confirm-card p { color: #d6e8f4; line-height: 1.5; }
             .shop-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-            .fashion-preview { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 14px; border-bottom: 1px solid #26c6da44; background: linear-gradient(110deg,#10243c,#15354e); }
+            .fashion-preview { display: flex; align-items: center; gap: 16px; margin: 0 16px 14px; padding: 14px; border: 1px solid #26c6da44; border-radius: 11px; background: linear-gradient(110deg,#10243c,#15354e); }
             .fashion-preview img { width: 90px; height: 90px; object-fit: contain; image-rendering: pixelated; }
-            .fashion-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(165px,1fr)); gap: 12px; }
+            .fashion-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(165px,1fr)); gap: 12px; padding: 4px 16px 16px; }
             .fashion-card { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #355a77; border-top: 2px solid #d779e6; border-radius: 11px; background: linear-gradient(150deg,#172e49,#14213a); color: #effaff; text-align: left; }
             .fashion-card:nth-child(3n + 2) { border-top-color: #32d1d2; }
             .fashion-card:nth-child(3n) { border-top-color: #ffbd4b; }
@@ -1050,6 +1203,7 @@
             .bag-item-copy { display: grid; align-content: start; gap: 5px; min-width: 0; }
             .bag-item-copy strong { display: -webkit-box; min-height: 2.6em; overflow: hidden; color: #effaff; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
             .bag-item-copy small { color: #9bbbd0; font-size: 11px; }
+            .bag-item-equipped { display: inline-flex; align-items: center; gap: 4px; justify-self: start; color: #71dce8; font-size: 11px; }
             .bag-item-actions { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 6px; margin-top: auto; }
             .bag-item-actions button { min-width: 0; min-height: 40px; padding: 6px; font-size: 11px; }
             .bag-detail-overlay { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: #040b15cc; }
@@ -1096,7 +1250,14 @@
             .mail-thread { display: grid; gap: 9px; }
             .mail-message { padding: 12px; border: 1px solid #355a77; border-left: 3px solid #32d1d2; border-radius: 10px; background: #0e1e32; }
             .mail-message:nth-child(even) { border-left-color: #bc79ec; background: #17243b; }
-            .mail-message-meta { justify-content: flex-start; margin-bottom: 7px; }
+            .mail-message-meta { justify-content: space-between; margin-bottom: 8px; }
+            .mail-person { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; }
+            .mail-avatar { position: relative; display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#32d1d2,#bc79ec); color: #0b1728; font-size: 13px; font-weight: 800; }
+            .mail-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+            .mail-avatar-dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border: 2px solid #142b45; border-radius: 50%; background: #4ade80; }
+            .mail-entry.is-unread { border-left-color: #ffe083; background: linear-gradient(125deg,#1d3558,#22305a); box-shadow: 0 0 0 1px rgba(255,224,131,.18); }
+            .mail-entry.is-unread .mail-entry-meta strong { color: #fff; }
+            .mail-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #ffe083; color: #1a1400; font-size: 11px; font-weight: 800; white-space: nowrap; }
             .mail-message-body { color: #eaf5ff; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
             .mail-reply { display: grid; gap: 9px; padding: 12px; border: 1px solid #3b5b75; border-radius: 10px; background: #0d1d31; }
             .mail-reply > label { color: #ffe083; font-size: 12px; font-weight: 700; }
@@ -1105,6 +1266,19 @@
             .mail-sticker { display: grid; flex: 0 0 44px; place-items: center; width: 44px; min-height: 44px; padding: 4px; border-color: #3b5b75; background: #172a43; }
             .mail-sticker img { width: 32px; height: 32px; object-fit: contain; }
             .mail-reply button[type="submit"] { justify-self: end; min-width: 150px; }
+            .mail-divider { display: flex; align-items: center; gap: 10px; margin: 4px 0; color: #ffe083; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+            .mail-divider::before, .mail-divider::after { content: ""; flex: 1; height: 1px; background: #ffe08366; }
+            .mail-message.is-unread { border-left-color: #ffe083; background: #1a2a48; }
+            .mail-notice strong { display: block; color: #ffe083; font-size: 13px; overflow-wrap: anywhere; }
+            .mail-amount { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border-radius: 999px; background: #1f3d2c; color: #4ade80; font-size: 12px; font-weight: 800; }
+            .mail-amount img { width: 18px; height: 16px; }
+            .mail-log { display: grid; gap: 10px; }
+            .mail-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+            .mail-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #3b5b75; border-radius: 8px; background: #172a43; color: #dcecf6; font-size: 12px; }
+            .mail-chip img { width: 20px; height: 20px; object-fit: contain; }
+            .mail-chip b { color: #ffe083; }
+            .mail-log-details summary { padding: 6px 0; color: #32d1d2; font-size: 12px; font-weight: 700; cursor: pointer; }
+            .mail-log-details ol { display: grid; gap: 4px; max-height: 260px; margin: 6px 0 0; padding: 0 0 0 28px; overflow-y: auto; color: #dcecf6; font-size: 12px; }
             .modal-empty { grid-column: 1 / -1; padding: 36px 16px; border: 1px dashed #45647b; border-radius: 10px; color: #b2c9d7; text-align: center; }
             #toast { position: fixed; right: 18px; bottom: 72px; z-index: 2147483300; display: none; max-width: min(360px,calc(100vw - 36px)); padding: 11px 14px; border: 1px solid #37bfd0; border-radius: 10px; background: #132d45; color: white; font: 12px Arial,sans-serif; box-shadow: 0 8px 24px #00172966; }
             #toast.open { display: block; }
@@ -1161,6 +1335,7 @@
                 .shop-pager button { min-height: 44px; }
                 .header { min-height: 52px; padding: 6px 8px 6px 12px; }
                 .header button { width: 44px; height: 44px; padding: 0; font-size: 20px; }
+                .header .patch-notes-btn { width: auto; min-width: 44px; height: 44px; padding: 0 8px; font-size: 11px; }
                 .header strong { min-width: 0; font-size: 12px; }
                 .update-notice { width: auto; min-width: 0; max-width: 145px; min-height: 44px; flex: 0 1 auto; gap: 3px; padding: 6px 8px; font-size: 10px; }
                 .update-badge { position: static; flex: 0 0 auto; margin-left: 2px; padding: 2px 4px; font-size: 8px; }
@@ -1196,7 +1371,7 @@
         </style>
         <button id="launcher" type="button" aria-expanded="false">✦ QOL - Digipets</button>
         <section id="panel" role="dialog" aria-label="QOL - Digipets">
-            <header class="header"><strong>✦ QOL - Digipets</strong><a id="update-notice" class="update-notice" href="${REPOSITORY_URL}" target="_blank" rel="noopener noreferrer" aria-label="Nova versão disponível. Abrir repositório no GitHub." title="Nova versão disponível — abrir repositório no GitHub" hidden><span class="update-icon" aria-hidden="true">⬆</span><span class="update-label">Atualização</span><span class="update-badge">NOVA</span></a><button type="button" class="gray" data-action="close" aria-label="Fechar">×</button></header>
+            <header class="header"><strong>✦ QOL - Digipets</strong><button type="button" class="patch-notes-btn" data-action="patch-notes" aria-label="Ver patch notes">Patch notes</button><a id="update-notice" class="update-notice" href="${REPOSITORY_URL}" target="_blank" rel="noopener noreferrer" aria-label="Nova versão disponível. Abrir repositório no GitHub." title="Nova versão disponível — abrir repositório no GitHub" hidden><span class="update-icon" aria-hidden="true">⬆</span><span class="update-label">Atualização</span><span class="update-badge">NOVA</span></a><button type="button" class="gray" data-action="close" aria-label="Fechar">×</button></header>
             <main class="content" id="content"></main>
             <footer class="panel-footer"><strong>Criado por Kizano</strong><small>Para mais dicas, contacte-me pelo jogo: Kizano (ID #4019)</small></footer>
         </section>
@@ -1341,6 +1516,26 @@
         return !["/batalha", "/premio_online", "/icelabyrinths", "/gearsavannah"].includes(location.pathname);
     }
 
+    const EXCLUDED_DROP_PATTERN = /\b(?:Golden|Silver) Token\b/i;
+
+    function readStageDrops(tab) {
+        const elements = Array.from(tab.querySelectorAll(".dp-loot-item .dp-loot-name"));
+        if (!elements.length) return null;
+        return elements
+            .map((element) => {
+                const text = (element.textContent || "").replace(/\s+/g, " ").trim();
+                const match = text.match(/^(\d+)\s+(.+)$/);
+                return match ? { count: Number(match[1]), name: match[2] } : { count: 1, name: text };
+            })
+            .filter((drop) => drop.name && !EXCLUDED_DROP_PATTERN.test(drop.name));
+    }
+
+    function formatStageDrops(record) {
+        if (!record || !Array.isArray(record.drops)) return "Drops n/d · use Sync mapas";
+        if (!record.drops.length) return "Nenhum drop além de tokens";
+        return record.drops.map((drop) => `${drop.count}× ${drop.name}`).join(" · ");
+    }
+
     function readEpisodePage(html, episode) {
         const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
         const scripts = Array.from(parsed.scripts, (script) => script.textContent || "").join("\n");
@@ -1386,6 +1581,7 @@
                 || [...slots].sort((left, right) => right.level - left.level || left.slot - right.slot)[0];
             const bpText = tab.querySelector(`#EstagioDigimonBPowerValor${tabNumber}`)?.textContent || "";
             const bp = Number(bpText.replace(/[^\d]/g, "")) || 0;
+            const drops = readStageDrops(tab);
             const scriptSeconds = secondsByStage.get(stage) || 0;
             const scriptHasTime = secondsByStage.has(stage);
             const textSeconds = cooldownSeconds(counter?.textContent);
@@ -1404,6 +1600,7 @@
                 imageUrl: principal?.imageUrl || "",
                 level: principal?.level || 0,
                 bp,
+                drops,
                 isBoss,
                 available,
                 blocked,
@@ -1805,7 +2002,7 @@
                 ...(state.stages[entry.stage] || {}),
                 stage: entry.stage,
                 name: state.stages[entry.stage]?.name || entry.name,
-                imageUrl: entry.imageUrl
+                imageUrl: entry.imageUrl || state.stages[entry.stage]?.imageUrl || ""
             }));
         const query = featureSearch.trim().toLocaleLowerCase("pt-BR");
         const visible = items
@@ -1815,8 +2012,7 @@
                     .toLocaleLowerCase("pt-BR").includes(query);
             })
             .sort((left, right) =>
-                Number(state.favoriteBosses.includes(String(right.stage)))
-                    - Number(state.favoriteBosses.includes(String(left.stage)))
+                bossListRank(left.stage) - bossListRank(right.stage)
                 || Number(left.stage) - Number(right.stage));
         const cards = visible.map((item) => {
             const id = String(item.stage);
@@ -1841,7 +2037,7 @@
             return `<article class="feature-card">
                 ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="">` : '<span aria-hidden="true">🐉</span>'}
                 <div class="feature-copy"><strong>${escapeHtml(item.name || `Estágio ${id}`)}</strong>
-                    <small>Estágio ${escapeHtml(id)}${item.episode ? ` · Episódio ${escapeHtml(item.episode)}` : ""}${item.bp ? ` · BP ${escapeHtml(item.bp)}` : ""}${!isDigitama && item.cooldown ? ` · CD cadastrado ${escapeHtml(item.cooldown)} min` : ""} · <span class="boss-cooldown" data-expiry="${Number(state.stages[id]?.expiresAt) || 0}" data-available="${Boolean(state.stages[id]?.available)}" data-unknown="${readiness.remaining === null}" data-stale="${!readiness.fresh}" data-stale-label="${escapeHtml(!isDigitama && item.cooldown ? `CD atual n/d · catálogo ${item.cooldown} min` : "CD desatualizado")}" data-stage="${escapeHtml(id)}">${escapeHtml(timer)}</span></small></div>
+                    <small>Estágio ${escapeHtml(id)}${item.episode ? ` · Episódio ${escapeHtml(item.episode)}` : ""}${item.bp ? ` · BP ${escapeHtml(item.bp)}` : ""}${!isDigitama && item.cooldown ? ` · CD cadastrado ${escapeHtml(item.cooldown)} min` : ""} · <span class="boss-cooldown" data-expiry="${Number(state.stages[id]?.expiresAt) || 0}" data-available="${Boolean(state.stages[id]?.available)}" data-unknown="${readiness.remaining === null}" data-stale="${!readiness.fresh}" data-stale-label="${escapeHtml(!isDigitama && item.cooldown ? `CD atual n/d · catálogo ${item.cooldown} min` : "CD desatualizado")}" data-stage="${escapeHtml(id)}">${escapeHtml(timer)}</span></small>${isDigitama ? "" : `<small class="stage-drops">🎁 ${escapeHtml(formatStageDrops(state.stages[id]))}</small>`}</div>
                 <div class="feature-actions">
                     <button class="green" type="button" data-action="${stageAction}" data-stage="${escapeHtml(id)}" ${coolingDown || refreshing || !item.episode || bossRushAdvanceRunning || marketScanRunning ? "disabled" : ""}>${stageActionText}</button>
                     <button class="${alert ? "green" : "gray"}" type="button" data-action="toggle-boss-alert" data-stage="${escapeHtml(id)}" aria-pressed="${alert}">${alert ? "🔔 Alarme ativo" : "🔕 Alarme"}</button>
@@ -1854,7 +2050,7 @@
         const header = isDigitama ? "Digitamas" : "Boss Rush";
         const syncNote = isDigitama
             ? "Ao abrir esta tela, o mapa de Digitamas (episódio 53) é consultado para atualizar os cooldowns."
-            : `Catálogo completo de ${items.length} bosses. O mapeamento é integrado; atualize cada cooldown pelo jogo ou sincronize os episódios.`;
+            : `Catálogo completo de ${items.length} bosses. O mapeamento é integrado; atualize cada cooldown pelo jogo ou sincronize os episódios. Os drops (sem Golden/Silver Token) são lidos dos mapas: use Sync mapas para atualizá-los.`;
         const rushSyncBlocked = marketScanRunning || syncRunning || digitamaSyncRunning || stageCooldownSyncRunning;
         const rushButtonDisabled = bossRushAdvanceRunning || rushSyncBlocked;
         const rushButtonText = bossRushAdvanceRunning
@@ -2047,6 +2243,46 @@
             featureBusy = false;
             render();
         }
+    }
+
+    function renderPatchNotes() {
+        const notes = [
+            {
+                version: `Versão ${CURRENT_VERSION}`,
+                topics: ["Botão Patch notes no topo do painel."]
+            },
+            {
+                version: "Versão 1.4.6",
+                topics: ["Corrigido o ícone que não aparecia no Tampermonkey (erro ao carregar a tabela de drops)."]
+            },
+            {
+                title: "✉️ Mensagens",
+                topics: [
+                    "Layout das conversas reformulado, com leitura mais clara.",
+                    "Conversas com mensagens não lidas ganham destaque e contador.",
+                    "Logs de recompensas agrupados em resumo, com detalhes expansíveis."
+                ]
+            },
+            {
+                title: "🛒 Black Trader",
+                topics: [
+                    "Lista de Digimons e itens carregada pelo endpoint JSON, mais confiável.",
+                    "Filtro por tier e confirmação antes de comprar."
+                ]
+            },
+            {
+                title: "🗺️ Estágios e drops",
+                topics: [
+                    "Estágios Data Squad adicionados, com Digimon, mapa, cooldown e drops (sem Golden e Silver Token não contam).",
+                    "Bosses novos ficam no fim da lista, exceto os favoritos."
+                ]
+            }
+        ];
+        modalContent.innerHTML = notes.map((note) => `
+            <section class="patch-notes-section">
+                <h3>${escapeHtml(note.version ? note.version : note.title)}${note.version && note.title ? ` <small>${escapeHtml(note.title)}</small>` : ""}</h3>
+                <ul>${note.topics.map((topic) => `<li>${escapeHtml(topic)}</li>`).join("")}</ul>
+            </section>`).join("");
     }
 
     function renderFashion() {
@@ -2362,112 +2598,81 @@
         `;
     }
 
-    function parseShopFilters(options) {
-        const filters = [];
-        for (const option of options) {
-            const value = option.value.trim();
-            if (!value || filters.some((filter) => filter.value === value)) continue;
-            filters.push({
-                value,
-                label: SHOP_FILTER_LABELS[value] || option.textContent.trim() || value
-            });
-        }
-        return filters;
+    const SHOP_TYPE_API = Object.freeze({ "1": "digimons", "2": "itens" });
+    const SHOP_BASE_FILTERS = ["maisrecentes", "maisantigos", "menorpreco", "maiorpreco", "produtoaz", "produtoza"];
+
+    function getShopFilterOptions(type) {
+        const values = type === "1" ? [...SHOP_BASE_FILTERS, "tierasc", "tierdesc"] : SHOP_BASE_FILTERS;
+        return values.map((value) => ({ value, label: SHOP_FILTER_LABELS[value] }));
     }
 
-    function parseShopDigimonDetails(parsed, dropt) {
-        const tooltipId = dropt?.getAttribute("data-tooltip-content")?.match(/^#tooltip_content(\d+)$/)?.[1];
-        const root = tooltipId ? parsed.getElementById(`tooltip_content${tooltipId}`) : null;
-        if (!root) return null;
-        const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
-        const node = (prefix) => root.querySelector(`#${prefix}${tooltipId}`);
-        const textOf = (prefix) => clean(node(prefix)?.textContent);
-        const titleOf = (prefix) => {
-            const element = node(prefix);
-            const titled = element?.matches("[title]") ? element : element?.querySelector("[title]");
-            return clean(titled?.getAttribute("title"));
-        };
-        const statOf = (stat) => {
-            const values = node(`BoxDigimonStatus${stat}`)?.querySelectorAll("span") || [];
-            return clean(values[values.length - 1]?.textContent);
-        };
-        const domados = Array.from(root.querySelectorAll("small"))
-            .map((element) => clean(element.textContent))
-            .find((text) => /domados/i.test(text)) || "";
+    function normalizeShopFilter(type, filter) {
+        return getShopFilterOptions(type).some((item) => item.value === filter) ? filter : "maiorpreco";
+    }
+
+    function resolveShopImageUrl(path) {
+        if (!path) return "";
+        try {
+            const url = new URL(String(path), location.origin);
+            return url.origin === location.origin ? url.href : "";
+        } catch (error) {
+            console.warn("[QOL - Digipets] URL de produto inválida.", error);
+            return "";
+        }
+    }
+
+    function mapShopApiProduct(item, type) {
+        const id = String(item?.id ?? "");
+        const name = String(item?.nome || "").trim();
+        if (!/^\d+$/.test(id) || !name) return null;
+        const isDigimon = type === "1";
+        const description = String(item.descricao || "");
+        const bits = Number(item.bits);
         return {
-            name: textOf("BoxDigimonNome"),
-            species: textOf("BoxDigimonEspecie"),
-            level: textOf("BoxDigimonLevel"),
-            bp: textOf("BoxDigimonBPowerValor"),
-            domados,
-            friendship: titleOf("BoxDigimonAmizade"),
-            sp: titleOf("BoxDigimonSP"),
-            element: titleOf("BoxDigimonElemento"),
-            attribute: titleOf("BoxDigimonAtb"),
-            family: titleOf("BoxDigimonFamilia"),
-            attitude: textOf("BoxDigimonAtitude"),
-            attitudeEffect: titleOf("BoxDigimonAtitude"),
-            form: textOf("BoxDigimonForma"),
-            equip: textOf("BoxDigimonEquip"),
-            hp: statOf("HP"),
-            atk: statOf("ATK"),
-            spd: statOf("SPD"),
-            def: statOf("DEF")
+            id,
+            name,
+            price: Number.isFinite(bits) ? bits.toLocaleString("pt-BR") : "—",
+            image: resolveShopImageUrl(item.imagem),
+            tierName: isDigimon ? String(item.tier || "").toUpperCase() : "",
+            details: isDigimon ? {
+                level: description.match(/Level\s+(\d+)/i)?.[1] || "",
+                bp: description.match(/BP\s+([\d.,]+)/i)?.[1] || "",
+                attitude: String(item.attitude || "").trim()
+            } : null,
+            own: Boolean(item.meu),
+            likes: String(item.likes ?? 0),
+            dislikes: String(item.dislikes ?? 0)
         };
     }
 
-    function parseShopListing(html, type, filter = state.shopFilter, currentPage = state.shopPage) {
-        const parsed = new DOMParser().parseFromString(html, "text/html");
-        const products = Array.from(parsed.querySelectorAll("table tbody tr")).map((row) => {
-            const cells = row.querySelectorAll("td");
-            if (cells.length < 3) return null;
-            const inline = row.querySelector("button[onclick]")?.getAttribute("onclick") || "";
-            const id = inline.match(/ConfirmaFuncao(\d+)\s*\(/)?.[1]
-                || row.querySelector("[data-id]")?.getAttribute("data-id") || "";
-            const name = cells[0].querySelector(".dropt small b, small b")?.textContent.trim() || "";
-            if (!/^\d+$/.test(id) || !name) return null;
-            const localSrc = (node) => {
-                const rawSrc = node?.getAttribute("src")?.trim() || "";
-                if (!rawSrc) return "";
-                try {
-                    const url = new URL(rawSrc, location.origin);
-                    return url.origin === location.origin ? url.href : "";
-                } catch (error) {
-                    console.warn("[QOL - Digipets] URL de produto inválida.", error);
-                    return "";
-                }
-            };
-            const imageNode = cells[0].querySelector("img");
-            const tierNode = type === "1" ? cells[0].querySelector('.dropt img[src*="/icones/tier_"]') : null;
-            const tierName = tierNode?.getAttribute("src")?.match(/\/icones\/tier_([a-z]+)\./i)?.[1]?.toUpperCase() || "";
-            const details = type === "1" ? parseShopDigimonDetails(parsed, cells[0].querySelector(".dropt")) : null;
-            return {
-                id,
-                name,
-                price: cells[1].querySelector(".text-success b")?.textContent.trim() || "—",
-                image: localSrc(imageNode),
-                tier: localSrc(tierNode),
-                tierName,
-                details,
-                likes: cells[1].querySelector(`.likes-${id}`)?.textContent.trim() || "0",
-                dislikes: cells[1].querySelector(`.dislikes-${id}`)?.textContent.trim() || "0"
-            };
-        }).filter(Boolean);
-        const filters = parseShopFilters(parsed.querySelectorAll('select[name="filtro"] option'));
-        let pages = Math.max(1, Number(currentPage) || 1);
-        for (const link of parsed.querySelectorAll('a[href*="pagina="]')) {
-            try {
-                const url = new URL(link.getAttribute("href"), location.href);
-                if (url.searchParams.get("tipo") === type && url.searchParams.get("filtro") === filter) {
-                    pages = Math.max(pages, Number(url.searchParams.get("pagina")) || pages);
-                }
-            } catch (error) {
-                console.warn("[QOL - Digipets] Pagina\u00e7ão da loja inválida.", error);
-            }
+    async function requestShopListing(type, filter, page, signal) {
+        const response = await fetch("/ajax/blacktrader/listar.php", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: new URLSearchParams({ aba: "comprar", tipo: SHOP_TYPE_API[type], filtro: filter, busca: "", pagina: String(page) }),
+            signal
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        let result;
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error("resposta inesperada da Black Trader; verifique se a sessão do DigiPets continua ativa");
         }
-        return { products, filters, pages, hasListingTable: Boolean(parsed.querySelector("table tbody")) };
+        if (!result || result.ok !== true || !Array.isArray(result.produtos)) {
+            throw new Error(result?.mensagem || "a Black Trader não retornou a lista de produtos");
+        }
+        return {
+            products: result.produtos.map((item) => mapShopApiProduct(item, type)).filter(Boolean),
+            totalPages: Math.max(1, Number.parseInt(result.paginas, 10) || 1)
+        };
     }
-
     function normalizeMarketName(value) {
         return String(value || "")
             .normalize("NFD")
@@ -2525,21 +2730,7 @@
         const timeout = window.setTimeout(() => marketScanController?.abort(), FETCH_TIMEOUT);
         lastSyncRequestAt = Date.now();
         try {
-            const params = new URLSearchParams({ tipo: shopType, filtro: filter, pagina: String(page) });
-            const response = await fetch(`/shop_blacktrader?${params}`, {
-                credentials: "same-origin",
-                cache: "no-store",
-                headers: { Accept: "text/html" },
-                signal
-            });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            if (/\/(?:login|entrar)(?:[/?#]|$)/i.test(new URL(response.url || location.href).pathname)) {
-                throw new Error("A sessão do DigiPets expirou; entre novamente e repita a varredura.");
-            }
-            const listing = parseShopListing(await response.text(), shopType, filter, page);
-            if (!listing.hasListingTable) {
-                throw new Error("A resposta da Black Trader não contém a lista esperada; verifique a sessão do DigiPets.");
-            }
+            const listing = await requestShopListing(shopType, filter, page, signal);
             return {
                 ...listing,
                 products: listing.products.map((item) => ({
@@ -2556,20 +2747,15 @@
 
     async function loadMarketType(type, signal) {
         const shopType = type === "digimons" ? "1" : "2";
-        let filter = "maiorpreco";
-        let first = await fetchMarketPage(shopType, filter, 1, signal);
-        if (first.filters.length && !first.filters.some((item) => item.value === filter)) {
-            filter = first.filters[0].value;
-            first = await fetchMarketPage(shopType, filter, 1, signal);
-        }
+        const filter = "maiorpreco";
+        const first = await fetchMarketPage(shopType, filter, 1, signal);
         const products = [...first.products];
         const seen = new Set(products.map((item) => item.id));
-        let pages = Math.max(1, first.pages);
+        const pages = Math.max(1, first.totalPages);
         for (let page = 2; page <= pages; page += 1) {
             marketScanStatus = `Verificando ${type === "digimons" ? "Digimons" : "itens"}: página ${page}/${pages}…`;
             if (view === "market-tracker" && panel.classList.contains("open")) render();
             const listing = await fetchMarketPage(shopType, filter, page, signal);
-            pages = Math.max(pages, listing.pages);
             for (const product of listing.products) {
                 if (seen.has(product.id)) continue;
                 seen.add(product.id);
@@ -2840,27 +3026,10 @@
         featureStatus = "Carregando Black Trader...";
         render();
         try {
-            const query = new URLSearchParams({
-                tipo: state.shopType,
-                filtro: state.shopFilter,
-                pagina: String(state.shopPage)
-            });
-            const response = await fetch(`/shop_blacktrader?${query}`, {
-                credentials: "same-origin",
-                cache: "no-store",
-                headers: { Accept: "text/html" }
-            });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const listing = parseShopListing(await response.text(), state.shopType);
+            state.shopFilter = normalizeShopFilter(state.shopType, state.shopFilter);
+            const listing = await requestShopListing(state.shopType, state.shopFilter, state.shopPage);
             shopProducts = listing.products;
-            shopTotalPages = listing.pages;
-            if (listing.filters.length) shopFilters = listing.filters;
-            if (!shopFilters.some((item) => item.value === state.shopFilter)) {
-                state.shopFilter = shopFilters[0]?.value || "maiorpreco";
-                state.shopPage = 1;
-                saveState();
-                return await loadShop();
-            }
+            shopTotalPages = listing.totalPages;
             featureStatus = `${shopProducts.length} produto(s) nesta página.`;
         } catch (error) {
             console.error("[QOL - Digipets] Falha ao carregar a loja.", error);
@@ -2885,7 +3054,7 @@
             });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const result = await response.json();
-            if (Number(result.status) !== 1 || !Number.isFinite(Number(result.votes))) {
+            if (Number(result.status) === 0 || !Number.isFinite(Number(result.votes))) {
                 throw new Error(result.msg || "O jogo não confirmou o voto.");
             }
             const product = shopProducts.find((entry) => entry.id === String(productId));
@@ -2900,6 +3069,40 @@
             shopVotesPending.delete(productId);
             render();
         }
+    }
+
+    async function purchaseShopProduct(product) {
+        if (shopPurchasePending || product.own) return;
+        shopPurchasePending = true;
+        featureBusy = true;
+        featureStatus = "Enviando compra...";
+        render();
+        let purchased = false;
+        try {
+            const pageResponse = await fetch("/shop_blacktrader", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "text/html" }
+            });
+            if (!pageResponse.ok) throw new Error(`HTTP ${pageResponse.status}`);
+            const token = (await pageResponse.text()).match(/var\s+bt_token\s*=\s*"([0-9a-f]+)"/)?.[1];
+            if (!token) throw new Error("token de compra não encontrado na loja");
+            const result = await requestBagJson("/ajax/blacktrader/acoes.php", { act: "comprar", id: product.id, token });
+            if (result.ok !== true) throw new Error(result.mensagem || "a compra não foi concluída");
+            purchased = true;
+            const bitsElement = document.querySelector("#Bits");
+            if (bitsElement && result.bits !== undefined) bitsElement.textContent = String(result.bits);
+            showToast(result.mensagem || "Compra concluída.");
+        } catch (error) {
+            console.error("[QOL - Digipets] Falha ao comprar produto.", error);
+            featureStatus = `Não foi possível concluir a compra: ${error.message || "erro inesperado"}.`;
+            showToast(featureStatus);
+        } finally {
+            shopPurchasePending = false;
+            featureBusy = false;
+            render();
+        }
+        if (purchased) await loadShop();
     }
 
     function normalizeBagItemName(name) {
@@ -2931,7 +3134,9 @@
                 ? card.getAttribute("data-category")
                 : "0";
             if (!/^\d+$/.test(id) || !name) return null;
-            const item = { id, name, imagePath, image: imagePath, category, quantity, order };
+            const equippedBadge = card.querySelector("[id^='icone_equipado_']");
+            const equipped = Boolean(equippedBadge) && !/display\s*:\s*none/i.test(equippedBadge.getAttribute("style") || "");
+            const item = { id, name, imagePath, image: imagePath, category, quantity, order, equipped };
             item.favoriteKey = getBagFavoriteKey(item);
             return item;
         }).filter(Boolean);
@@ -3060,6 +3265,7 @@
                 <div class="bag-item-copy">
                     <strong title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong>
                     <small>Quantidade: ${escapeHtml(item.quantity)}</small>
+                    ${item.equipped ? '<span class="bag-item-equipped"><img src="/recursos/img/mochila/digimon.png" alt="" width="14" height="14">Equipado</span>' : ""}
                 </div>
                 <div class="bag-item-actions">
                     <button class="favorite-action" type="button" data-action="bag-favorite" data-item-id="${escapeHtml(item.id)}" aria-pressed="${favorite}" title="${favorite ? "Remover favorito" : "Favoritar"}">${favorite ? "★" : "☆"}</button>
@@ -3115,7 +3321,10 @@
                 ${bagDetails.canEquip ? `<div class="bag-use-controls">
                     <button class="green" type="button" data-action="bag-equip" data-item-id="${escapeHtml(bagDetails.id)}" ${bagLoading || bagDetails.equipAttempted || !bagDetails.positions.length ? "disabled" : ""}>Equipar</button>
                 </div><small>${bagDetails.positions.length ? "O equipamento atual do Digimon poderá ser substituído." : "Nenhuma posição de Digimon disponível."}</small>` : ""}
-                ${!bagDetails.canUse && !bagDetails.canEquip ? '<small>Nenhuma ação de uso ou equipamento disponível no atalho.</small>' : ""}
+                ${bagDetails.canUnequip ? `<div class="bag-use-controls">
+                    <button class="red" type="button" data-action="bag-unequip" data-item-id="${escapeHtml(bagDetails.id)}" ${bagLoading ? "disabled" : ""}>Desequipar</button>
+                </div>` : ""}
+                ${!bagDetails.canUse && !bagDetails.canEquip && !bagDetails.canUnequip ? '<small>Nenhuma ação de uso ou equipamento disponível no atalho.</small>' : ""}
                 <div class="bag-status" id="bag-detail-status" role="status" aria-live="polite"></div>
             </section></div>` : ""}
             <div class="bag-items" id="bag-items"></div>
@@ -3183,6 +3392,7 @@
             const actions = new DOMParser().parseFromString(result.botoes, "text/html");
             const quantityInput = actions.querySelector("#qnt, [name='qnt']");
             const equipButton = actions.querySelector("#equipar");
+            const unequipButton = actions.querySelector("#desequipar");
             bagDetails = {
                 id: item.id,
                 name: item.name,
@@ -3190,6 +3400,7 @@
                 image: details.image,
                 canUse: Boolean(actions.querySelector("#usar")),
                 canEquip: Boolean(equipButton && !equipButton.disabled && !equipButton.hidden && equipButton.style.display !== "none"),
+                canUnequip: Boolean(unequipButton && !unequipButton.hidden && unequipButton.style.display !== "none"),
                 equipAttempted: false,
                 quantityMax: Math.max(1, item.quantity),
                 quantity: Math.max(1, Math.min(item.quantity, Number(quantityInput?.value) || 1)),
@@ -3304,6 +3515,31 @@
         }
     }
 
+    async function unequipBagItem(itemId) {
+        const details = bagDetails;
+        if (!details || details.id !== itemId || !details.canUnequip || bagLoading) return;
+        bagLoading = true;
+        bagStatus = "Desequipando item…";
+        renderBag();
+        try {
+            const result = await requestBagJson("/ajax/mochila/desequipar.php", { id: itemId });
+            const notice = typeof result.mensagem === "string"
+                ? new DOMParser().parseFromString(result.mensagem, "text/html").body.textContent.replace(/\s+/g, " ").trim()
+                : "";
+            if (result.desequipado !== "s") throw new Error(notice || "O DigiPets não confirmou o desequipamento.");
+            const item = bagItems.find((entry) => entry.id === itemId);
+            if (item) item.equipped = false;
+            bagDetails = null;
+            bagStatus = notice || "Item desequipado.";
+        } catch (error) {
+            console.error("[DigiPets Helper] Não foi possível desequipar o item.", error);
+            bagStatus = error.message || "Falha ao desequipar o item.";
+        } finally {
+            bagLoading = false;
+            renderBag();
+        }
+    }
+
     async function deleteSelectedBagItems() {
         const ids = [...bagSelectedIds].filter((id) => bagItems.some((item) => item.id === id));
         if (!ids.length || bagLoading) return;
@@ -3345,39 +3581,164 @@
             const timestamp = block.querySelector(".avatar i")?.textContent?.trim() || "";
             const preview = block.querySelector(".msg-content")?.textContent?.trim().replace(/\s+/g, " ")
                 || "Sem prévia disponível.";
+            const avatar = resolveMailAvatar(block.querySelector(".avatar img")?.getAttribute("src") || "");
+            const unreadBadge = parseInt(block.querySelector(".sidebar-comments")?.textContent || "", 10);
             return {
                 id,
                 sender,
                 timestamp,
                 preview,
+                avatar,
+                online: block.querySelector(".avatar")?.classList.contains("online") === true,
+                unreadCount: block.classList.contains("unread") ? Math.max(1, unreadBadge || 0) : 0,
                 summary: `${sender} ${timestamp} ${preview}`.trim().slice(0, 1000)
             };
         }).filter(Boolean);
     }
 
+    function extractMailText(root) {
+        const copy = root.cloneNode(true);
+        copy.querySelectorAll(".date-time, .user-name, script, style, noscript").forEach((element) => element.remove());
+        copy.querySelectorAll("img[src*='/stickers/']").forEach((image) => {
+            const sticker = image.getAttribute("src").match(/\/stickers\/([^/?#]+)\.png/i)?.[1];
+            image.replaceWith(sticker ? ` :${sticker}: ` : "");
+        });
+        copy.querySelectorAll("br").forEach((lineBreak) => lineBreak.replaceWith("\u0001"));
+        copy.querySelectorAll("p, div, center, h1, h2, h3, h4, h5, h6, li, tr, blockquote").forEach((block) => {
+            block.before("\u0002");
+            block.after("\u0002");
+        });
+        return copy.textContent
+            .replace(/\s+/g, " ")
+            .replace(/ *\u0002 */g, "\n\n")
+            .replace(/ *\u0001 */g, "\n")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+    }
+
+    function resolveMailAvatar(src) {
+        if (!src) return "";
+        try {
+            const url = new URL(src, location.origin);
+            return url.origin === location.origin ? url.href : "";
+        } catch (error) {
+            return "";
+        }
+    }
+
+    function parseMailLogLine(line) {
+        const text = line.textContent.replace(/\s+/g, " ").trim();
+        const match = text.match(/^\d+\.\s*Obteve\s+(.+)$/);
+        if (!match) return null;
+        const rest = match[1].trim();
+        const rawIcon = line.querySelector("img")?.getAttribute("src") || "";
+        const icon = /^\/recursos\/img\/[\w\-./]+$/.test(rawIcon) ? rawIcon : "";
+        if (/^[\d.]+$/.test(rest)) {
+            return { name: /gemas/i.test(icon) ? "Gemas" : "Bits", quantity: Number(rest.replace(/\./g, "")), icon };
+        }
+        const named = rest.match(/^(.*?)\s*\(x(\d+)\)$/);
+        return named
+            ? { name: named[1], quantity: Number(named[2]), icon }
+            : { name: rest, quantity: 1, icon };
+    }
+
+    function parseMailThreadMessage(node, unread) {
+        const sender = node.querySelector(".user-name")?.textContent?.trim() || "Remetente desconhecido";
+        const timestamp = node.querySelector(".date-time")?.textContent?.trim() || "";
+        const body = node.querySelector(".conversation-text") || node;
+        const base = {
+            sender,
+            timestamp,
+            avatar: resolveMailAvatar(node.querySelector(".conversation-user img")?.getAttribute("src") || ""),
+            online: node.querySelector(".conversation-user .avatar")?.classList.contains("online") === true,
+            unread
+        };
+        const items = [...body.querySelectorAll("div")].map(parseMailLogLine).filter(Boolean);
+        if (items.length) {
+            return {
+                ...base,
+                kind: "log",
+                title: body.querySelector("b")?.textContent?.trim() || "Log de obtenções",
+                amount: "",
+                text: "",
+                items
+            };
+        }
+        const heading = body.querySelector("h3");
+        const title = heading?.textContent?.trim() || "";
+        heading?.remove();
+        return {
+            ...base,
+            kind: title ? "notice" : "text",
+            title,
+            amount: body.querySelector(".text-success")?.textContent?.trim() || "",
+            text: extractMailText(body) || "Mensagem sem texto.",
+            items: []
+        };
+    }
+
     function parseMailThread(parsed) {
-        const nodes = [...parsed.querySelectorAll("#MsgScroll .conversation-single")];
-        if (!nodes.length) {
+        const nodes = [...parsed.querySelectorAll("#MsgScroll .conversation-single, #MsgScroll .unread-messageline")];
+        if (!nodes.some((node) => node.classList.contains("conversation-single"))) {
             throw new Error("Não foi possível localizar as mensagens da conversa nesta resposta do DigiPets.");
         }
-        return nodes.map((node) => {
-            const sender = node.querySelector(".user-name")?.textContent?.trim() || "Remetente desconhecido";
-            const timestamp = node.querySelector(".date-time")?.textContent?.trim() || "";
-            const paragraphs = [...node.querySelectorAll(".conversation-text p")];
-            const text = paragraphs.map((paragraph) => {
-                const copy = paragraph.cloneNode(true);
-                copy.querySelectorAll("br").forEach((breakElement) =>
-                    breakElement.replaceWith(copy.ownerDocument.createTextNode("\n"))
-                );
-                copy.querySelectorAll("script, style").forEach((element) => element.remove());
-                return copy.textContent || "";
-            }).join("\n\n")
-                .replace(/\r/g, "")
-                .replace(/[ \t]+\n/g, "\n")
-                .replace(/\n{3,}/g, "\n\n")
-                .trim();
-            return { sender, timestamp, text: text || "Mensagem sem texto." };
+        let unread = false;
+        return nodes.flatMap((node) => {
+            if (node.classList.contains("unread-messageline")) {
+                unread = true;
+                return [];
+            }
+            return [parseMailThreadMessage(node, unread)];
         });
+    }
+
+    function mailLogTotals(items) {
+        const totals = new Map();
+        items.forEach((item) => {
+            const current = totals.get(item.name) || { name: item.name, icon: item.icon, quantity: 0 };
+            current.quantity += item.quantity;
+            totals.set(item.name, current);
+        });
+        return [...totals.values()].sort((a, b) => b.quantity - a.quantity);
+    }
+
+    function formatMailLogQuantity(name, quantity) {
+        const value = quantity.toLocaleString("pt-BR");
+        return /^(Bits|Gemas)$/.test(name) ? value : `×${value}`;
+    }
+
+    function renderMailMessageBody(message) {
+        if (message.kind === "log") {
+            const totals = mailLogTotals(message.items);
+            return `
+                <div class="mail-log">
+                    <div class="mail-chips">${totals.map((total) => `<span class="mail-chip">${total.icon ? `<img src="${escapeHtml(total.icon)}" alt="" loading="lazy">` : ""}${escapeHtml(total.name)} <b>${escapeHtml(formatMailLogQuantity(total.name, total.quantity))}</b></span>`).join("")}</div>
+                    <details class="mail-log-details">
+                        <summary>${escapeHtml(message.title)} · ver as ${message.items.length} obtenções</summary>
+                        <ol>${message.items.map((item) => `<li>${escapeHtml(item.name)} ${escapeHtml(formatMailLogQuantity(item.name, item.quantity))}</li>`).join("")}</ol>
+                    </details>
+                </div>`;
+        }
+        if (message.kind === "notice") {
+            return `
+                <div class="mail-notice">
+                    <strong>${escapeHtml(message.title)}</strong>
+                    ${message.amount ? `<span class="mail-amount"><img src="/recursos/img/icones/bits.png" alt="">+${escapeHtml(message.amount)}</span>` : ""}
+                    <div class="mail-message-body">${escapeHtml(message.text)}</div>
+                </div>`;
+        }
+        return `<div class="mail-message-body">${escapeHtml(message.text)}</div>`;
+    }
+
+    function renderMailThreadMessage(message, previous) {
+        const divider = message.unread && !previous?.unread
+            ? '<div class="mail-divider" role="separator"><span>Mensagens não lidas</span></div>'
+            : "";
+        return `${divider}
+            <article class="mail-message is-${message.kind}${message.unread ? " is-unread" : ""}">
+                <div class="mail-message-meta"><span class="mail-person">${mailAvatar(message.sender, { src: message.avatar, online: message.online })}<strong>${escapeHtml(message.sender)}</strong></span><time>${escapeHtml(message.timestamp)}</time></div>
+                ${renderMailMessageBody(message)}
+            </article>`;
     }
 
     function buildMailReplyRequest(messageId, message) {
@@ -3410,7 +3771,7 @@
             if (!response.ok) throw new Error(`O correio respondeu com HTTP ${response.status}.`);
             const finalUrl = new URL(response.url, location.origin);
             if (finalUrl.origin !== location.origin || finalUrl.pathname !== "/usuario_correio") {
-                throw new Error("A sessão do DigiPets expirou ou o correio redirecionou para outra página.");
+                throw new Error("A sessão do DigiPets expirou ou as mensagens redirecionaram para outra página.");
             }
             const entries = parseMailListing(await readSiteHtml(response));
             if (requestId !== mailRequestId) return;
@@ -3419,13 +3780,20 @@
         } catch (error) {
             if (requestId !== mailRequestId) return;
             console.error("[QOL - Digipets] Não foi possível carregar o correio.", error);
-            mailStatus = error.message || "Falha ao carregar o correio.";
+            mailStatus = error.message || "Falha ao carregar as mensagens.";
         } finally {
             if (requestId === mailRequestId) {
                 mailLoading = false;
                 render();
             }
         }
+    }
+
+    function mailAvatar(name, { src = "", online = false } = {}) {
+        const initial = [...String(name || "").trim()][0] || "?";
+        const face = src ? `<img src="${escapeHtml(src)}" alt="">` : escapeHtml(initial.toLocaleUpperCase("pt-BR"));
+        const dot = online ? '<i class="mail-avatar-dot" aria-hidden="true"></i>' : "";
+        return `<span class="mail-avatar" aria-hidden="true">${face}${dot}</span>`;
     }
 
     function renderMail() {
@@ -3446,11 +3814,7 @@
                 <div class="mail-toolbar"><button class="gray" type="button" data-action="mail-back" ${mailSubmitting ? "disabled" : ""}>← Mensagens</button></div>
                 <section class="mail-reading" aria-label="Conversa">
                     <div class="mail-reading-head"><strong>Conversa · ${escapeHtml(mailMessage.title)}</strong><small>${mailMessage.messages.length} mensagem(ns)</small></div>
-                    <div class="mail-thread">${mailMessage.messages.map((message) => `
-                        <article class="mail-message">
-                            <div class="mail-message-meta"><strong>${escapeHtml(message.sender)}</strong><time>${escapeHtml(message.timestamp)}</time></div>
-                            <div class="mail-message-body">${escapeHtml(message.text)}</div>
-                        </article>`).join("")}</div>
+                    <div class="mail-thread">${mailMessage.messages.map((message, index) => renderMailThreadMessage(message, mailMessage.messages[index - 1])).join("")}</div>
                     <form class="mail-reply" id="mail-reply" novalidate>
                         <label for="mail-reply-message">Responder</label>
                         <div class="mail-stickers" role="group" aria-label="Inserir figurinha">
@@ -3466,17 +3830,18 @@
         }
         const query = normalizeBagItemName(mailSearch);
         const visible = mailEntries.filter((entry) => normalizeBagItemName(entry.summary).includes(query));
+        const unreadCount = mailEntries.reduce((total, entry) => total + entry.unreadCount, 0);
         modalContent.innerHTML = `
             <div class="mail-toolbar">
                 <input id="mail-search" type="search" value="${escapeHtml(mailSearch)}" placeholder="Pesquisar mensagens..." aria-label="Pesquisar mensagens">
                 <button class="gray" type="button" data-action="mail-compose">✎ Nova mensagem</button>
                 <button class="gray" type="button" data-action="mail-refresh" ${mailLoading ? "disabled" : ""}>↻ Atualizar</button>
             </div>
-            <div class="mail-status" role="status" aria-live="polite">${escapeHtml(mailLoading ? "Atualizando correio…" : mailStatus || `${visible.length} mensagem(ns).`)}</div>
+            <div class="mail-status" role="status" aria-live="polite">${escapeHtml(mailLoading ? "Atualizando mensagens…" : mailStatus || `${visible.length} mensagem(ns)${unreadCount ? ` · ${unreadCount} não lida(s)` : ""}.`)}</div>
             <div class="mail-list">${visible.length ? visible.map((entry) => `
-                <article class="mail-entry">
+                <article class="mail-entry${entry.unreadCount ? " is-unread" : ""}">
                     <div class="mail-entry-main">
-                        <div class="mail-entry-meta"><strong>${escapeHtml(entry.sender)}</strong><time>${escapeHtml(entry.timestamp)}</time></div>
+                        <div class="mail-entry-meta"><span class="mail-person">${mailAvatar(entry.sender, { src: entry.avatar, online: entry.online })}<strong>${escapeHtml(entry.sender)}</strong>${entry.unreadCount ? `<span class="mail-badge">${entry.unreadCount} não lida(s)</span>` : ""}</span><time>${escapeHtml(entry.timestamp)}</time></div>
                         <p class="mail-entry-preview">${escapeHtml(entry.preview)}</p>
                     </div>
                     <button class="gray" type="button" data-action="mail-read" data-message-id="${escapeHtml(entry.id)}" aria-label="Abrir conversa com ${escapeHtml(entry.sender)}">Ver conversa</button>
@@ -3514,6 +3879,7 @@
         try {
             const messages = await fetchMailThread(messageId);
             const entry = mailEntries.find((item) => item.id === messageId);
+            if (entry) entry.unreadCount = 0;
             mailMessage = {
                 id: messageId,
                 title: entry?.sender || messages.at(-1)?.sender || "Conversa",
@@ -3625,31 +3991,19 @@
 
     function renderShopDetailsPanel(product) {
         const details = product.details;
-        const stats = [["HP", details.hp, "#ffd2a5"], ["ATK", details.atk, "#ff8989"], ["SPD", details.spd, "#e7a6ed"], ["DEF", details.def, "#77baff"]]
-            .filter(([, value]) => value);
         const infos = [
-            ["Espécie", details.species !== details.name ? details.species : ""],
             ["Nível", details.level],
-            ["Atributo", details.attribute],
-            ["Elemento", details.element],
-            ["Família", details.family],
-            ["Forma", details.form],
-            ["Domados", details.domados],
-            ["MP", details.sp],
-            ["Amizade", details.friendship, "", true],
-            ["Atitude", details.attitude, details.attitudeEffect, true],
-            ["Equipamento", details.equip, "", true]
+            ["Atitude", details.attitude, "", true]
         ];
         return `
             <header class="shop-details-head">
                 <div>
-                    <strong class="shop-details-title">${escapeHtml(details.name || product.name)}</strong>
-                    ${product.tierName ? `<span class="shop-details-rank">${product.tier ? `<img src="${escapeHtml(product.tier)}" alt="" width="16" height="16"> ` : ""}${escapeHtml(product.tierName)}</span>` : ""}
+                    <strong class="shop-details-title">${escapeHtml(product.name)}</strong>
+                    ${product.tierName ? `<span class="shop-details-rank">Rank ${escapeHtml(product.tierName)}</span>` : ""}
                 </div>
                 <button class="gray shop-details-close" type="button" data-action="shop-details-close">Fechar</button>
             </header>
             ${details.bp ? `<div class="shop-details-bp"><span>Battle Power</span><strong>${escapeHtml(details.bp)}</strong></div>` : ""}
-            ${stats.length ? `<div class="shop-details-stats">${stats.map(([label, value, color]) => `<div class="shop-stat" style="--stat-color:${color}"><span>${label}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>` : ""}
             <dl class="shop-details-grid">${infos.map(renderShopInfo).join("")}</dl>
         `;
     }
@@ -3695,20 +4049,20 @@
             </nav>
             <div class="shop-tools">
                 <input class="search" id="feature-search" type="search" placeholder="🔎 Pesquisar nesta página" value="${escapeHtml(featureSearch)}">
-                <select id="shop-filter" aria-label="Ordenar produtos">${shopFilters.map((item) => `<option value="${escapeHtml(item.value)}" ${item.value === state.shopFilter ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}</select>
+                <select id="shop-filter" aria-label="Ordenar produtos">${getShopFilterOptions(state.shopType).map((item) => `<option value="${escapeHtml(item.value)}" ${item.value === state.shopFilter ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}</select>
                 <button class="gray" type="button" data-action="shop-refresh" ${featureBusy ? "disabled" : ""}>↻ Atualizar</button>
             </div>
             <div class="shop-status" role="status">${escapeHtml(featureStatus)}</div>
             <div class="shop-grid">${products.map((item) => `<article class="shop-card"${item.details ? ` data-shop-details="${escapeHtml(item.id)}"` : ""}>
                 ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : '<div class="modal-empty">Imagem indisponível</div>'}
                 <div class="shop-name">${escapeHtml(item.name)}</div>
-                ${item.tier ? `<div class="shop-rank"><img src="${escapeHtml(item.tier)}" alt=""><span>${escapeHtml(item.tierName || "Rank")}</span></div>` : '<div class="shop-rank"> </div>'}
+                ${item.tierName ? `<div class="shop-rank"><span>Rank ${escapeHtml(item.tierName)}</span></div>` : '<div class="shop-rank"> </div>'}
                 <div class="shop-price">${escapeHtml(item.price)} bits</div>
                 <div class="shop-ratings">
                     <button class="gray" type="button" data-action="shop-vote" data-vote="like" data-id="${escapeHtml(item.id)}" ${shopVotesPending.has(item.id) ? "disabled" : ""}>👍 ${escapeHtml(item.likes)}</button>
                     <button class="gray" type="button" data-action="shop-vote" data-vote="dislike" data-id="${escapeHtml(item.id)}" ${shopVotesPending.has(item.id) ? "disabled" : ""}>👎 ${escapeHtml(item.dislikes)}</button>
                 </div>
-                <button class="green" type="button" data-action="shop-buy" data-id="${escapeHtml(item.id)}" ${featureBusy ? "disabled" : ""}>Comprar</button>
+                <button class="green" type="button" data-action="shop-buy" data-id="${escapeHtml(item.id)}" ${item.own || shopPurchasePending || featureBusy ? "disabled" : ""}>${item.own ? "Sua oferta" : "Comprar"}</button>
                 ${item.details ? `<button class="gray shop-details-toggle" type="button" data-action="shop-details" data-id="${escapeHtml(item.id)}">ℹ️ Detalhes</button>` : ""}
             </article>`).join("") || `<div class="modal-empty">${featureBusy ? "Carregando produtos..." : "Nenhum produto encontrado nesta página."}</div>`}</div>
             <footer class="shop-pager"><button class="gray" type="button" data-action="shop-prev" ${state.shopPage <= 1 || featureBusy ? "disabled" : ""}>← Anterior</button><span>Página ${state.shopPage} de ${shopTotalPages}</span><button class="gray" type="button" data-action="shop-next" ${state.shopPage >= shopTotalPages || featureBusy ? "disabled" : ""}>Próxima →</button></footer>
@@ -3793,7 +4147,7 @@
                 <button class="home-link" type="button" data-action="view-fashion"><span><strong>👕 Trocar Costume</strong><small>Escolher roupa e guardar favoritos</small></span><b>›</b></button>
                 <button class="home-link" type="button" data-action="view-party"><span><strong>👥 Editar Party</strong><small>Trocar membros, remover Digimons e ativar forma\u00e7ão</small></span><b>›</b></button>
                 <button class="home-link" type="button" data-action="view-bag"><span><strong>🎒 Mochila</strong><small>Pesquisar, favoritar, usar ou excluir itens sem sair da página</small></span><b>›</b></button>
-                <button class="home-link" type="button" data-action="view-mail"><span><strong>✉️ Correio</strong><small>Ler e enviar mensagens nesta janela</small></span><b>›</b></button>
+                <button class="home-link" type="button" data-action="view-mail"><span><strong>✉️ Mensagens</strong><small>Ler e enviar mensagens nesta janela</small></span><b>›</b></button>
                 <button class="home-link" type="button" data-action="view-settings"><span><strong>⚙️ Configura\u00e7ões</strong><small>Skin do countdown, sincroniza\u00e7ão e popups</small></span><b>›</b></button>
             </div>
         `;
@@ -3862,7 +4216,7 @@
                     && (Boolean(stage.available) || (stage.remainingKnown && (!expiry || expiry <= Date.now())));
                 const favorite = state.favoriteStages.includes(stageId);
                 return `<article class="stage-card">
-                    <div class="stage-name"><strong>${escapeHtml(stage.name)}${stage.isBoss ? " · Boss" : ""}</strong><small>Estágio ${escapeHtml(stageId)} · Episódio ${escapeHtml(stage.episode || "?")}${stage.bp ? ` · BP ${escapeHtml(stage.bp)}` : ""}</small></div>
+                    <div class="stage-name"><strong>${escapeHtml(stage.name)}${stage.isBoss ? " · Boss" : ""}</strong><small>Estágio ${escapeHtml(stageId)} · Episódio ${escapeHtml(stage.episode || "?")}${stage.bp ? ` · BP ${escapeHtml(stage.bp)}` : ""}</small><small class="stage-drops">🎁 ${escapeHtml(formatStageDrops(stage))}</small></div>
                     <div class="stage-actions">
                         <span class="stage-time ${state.countdownSkin ? "skin" : ""}" data-expiry="${expiry}" data-available="${Boolean(stage.available)}" data-unknown="${unknown}" data-stale="${!fresh}">${escapeHtml(!fresh ? "CD não atualizado" : unknown ? "CD n/d" : formatRemaining((expiry - Date.now()) / 1000))}</span>
                         <button class="favorite-action" type="button" data-action="favorite-stage" data-stage="${escapeHtml(stageId)}" aria-pressed="${favorite}" title="${favorite ? "Remover favorito" : "Favoritar"}"><span class="favorite-star" aria-hidden="true">★</span></button>
@@ -4136,7 +4490,8 @@
                 ? "🛒 Black Trader"
                 : modalView === "fashion" ? "👕 Trocar Costume"
                     : modalView === "bag" ? "🎒 Mochila"
-                        : modalView === "mail" ? "✉️ Correio"
+                        : modalView === "mail" ? "✉️ Mensagens"
+                            : modalView === "patch-notes" ? "📝 Patch notes"
                     : partySelection ? `👥 Trocar Digimon · Party ${String.fromCharCode(64 + partySelection.party)}`
                         : "👥 Editor de Party";
             const wasExpanded = panel.classList.contains("expanded");
@@ -4147,6 +4502,7 @@
             else if (modalView === "bag") renderBag();
             else if (modalView === "mail") renderMail();
             else if (modalView === "party") renderParty();
+            else if (modalView === "patch-notes") renderPatchNotes();
             updateViewportMetrics();
             return;
         }
@@ -4415,7 +4771,12 @@
                     level: Number.isFinite(Number(entry.level)) ? Number(entry.level) : 0,
                     bp: Number.isFinite(Number(entry.bp)) ? Number(entry.bp) : 0,
                     episode: EPISODE_IDS.includes(Number(episode)) ? Number(episode) : 0,
-                    isBoss: Boolean(entry.isBoss)
+                    isBoss: Boolean(entry.isBoss),
+                    drops: Array.isArray(entry.drops)
+                        ? entry.drops
+                            .filter((drop) => typeof drop?.name === "string" && drop.name.trim() && !EXCLUDED_DROP_PATTERN.test(drop.name))
+                            .map((drop) => ({ name: drop.name.trim(), count: Number(drop.count) || 1 }))
+                        : undefined
                 };
             }
         }
@@ -4480,6 +4841,7 @@
                 ...details,
                 ...previous,
                 stage,
+                drops: Array.isArray(details.drops) ? details.drops : previous.drops,
                 name: keepPreviousLive && previous.name
                     ? previous.name
                     : details.name || catalogEntry?.name || previous.name || `Estágio ${stage}`,
@@ -4567,7 +4929,8 @@
                     level: Number(record.level) || 0,
                     bp: Number(record.bp) || Number(catalogEntry?.bp) || 0,
                     episode: Number(episode) || 0,
-                    isBoss: Boolean(record.isBoss || catalogEntry)
+                    isBoss: Boolean(record.isBoss || catalogEntry),
+                    ...(Array.isArray(record.drops) ? { drops: record.drops } : {})
                 };
             }
             const expiry = Number(record.expiresAt) || 0;
@@ -4821,6 +5184,7 @@
             }
             window.location.href = `/estagios?episodio=${encodeURIComponent(episode)}`;
         }
+        else if (action === "patch-notes") openFeatureModal("patch-notes");
         else if (action === "view-fashion") { featureSearch = ""; featureStatus = ""; openFeatureModal("fashion"); void loadFashion(); }
         else if (action === "fashion-refresh") void loadFashion();
         else if (action === "toggle-fashion-favorite") toggleSavedArray("favoriteFashions", target.dataset.id);
@@ -4869,6 +5233,7 @@
         else if (action === "bag-delete-confirm") void deleteSelectedBagItems();
         else if (action === "bag-use") void useBagItem(String(target.dataset.itemId || ""));
         else if (action === "bag-equip") void equipBagItem(String(target.dataset.itemId || ""));
+        else if (action === "bag-unequip") void unequipBagItem(String(target.dataset.itemId || ""));
         else if (action === "view-mail") {
             mailSearch = "";
             mailStatus = "";
@@ -4941,14 +5306,9 @@
             if (shopConfirmProduct) render();
         } else if (action === "shop-cancel") { shopConfirmProduct = null; render(); }
         else if (action === "shop-confirm" && shopConfirmProduct) {
-            const params = new URLSearchParams({
-                act: "comprar",
-                id: shopConfirmProduct.id,
-                tipo: state.shopType,
-                filtro: state.shopFilter,
-                pagina: String(state.shopPage)
-            });
-            window.location.href = `/shop_blacktrader?${params}`;
+            const product = shopConfirmProduct;
+            shopConfirmProduct = null;
+            void purchaseShopProduct(product);
         } else if (action === "shop-vote") void voteShop(target.dataset.id, target.dataset.vote);
         else if (action === "toggle-boss-favorite") toggleSavedArray("favoriteBosses", target.dataset.stage);
         else if (action === "toggle-boss-ignore") toggleSavedArray("ignoredBosses", target.dataset.stage);
@@ -5064,7 +5424,7 @@
             bagSort = ["recent", "name", "quantity"].includes(event.target.value) ? event.target.value : "recent";
             renderBagResults();
         } else if (event.target.id === "shop-filter") {
-            state.shopFilter = event.target.value || "maiorpreco";
+            state.shopFilter = normalizeShopFilter(state.shopType, event.target.value);
             state.shopPage = 1;
             shopConfirmProduct = null;
             saveState();
